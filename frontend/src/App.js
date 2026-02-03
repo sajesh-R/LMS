@@ -76,7 +76,7 @@ const HomePage = () => {
       {/* Hero Section */}
       <section className="relative h-[500px] md:h-[600px] overflow-hidden" data-testid="hero-section">
         {heroSlides.map((slide, index) => (
-          <div key={index} className={`absolute inset-0 transition-all duration-700 ease-in-out ${index === currentSlide ? 'opacity-100 scale-100' : 'opacity-0 scale-105'}`}>
+          <div key={index} className={`absolute inset-0 transition-all duration-700 ease-in-out ${index === currentSlide ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0 pointer-events-none'}`}>
             <img src={slide.image} alt={slide.title} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-r from-navy-dark/95 via-navy-dark/70 to-transparent" />
             <div className="relative h-full container mx-auto px-4 flex items-center">
@@ -84,8 +84,8 @@ const HomePage = () => {
                 <p className="text-gold font-arabic text-lg md:text-xl mb-2" dir="rtl">{slide.titleAr}</p>
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4">{slide.title}</h1>
                 <p className="text-lg md:text-xl text-white/80 mb-8">{slide.subtitle}</p>
-                <div className="flex flex-wrap gap-4">
-                  <Button onClick={() => navigate('/products')} className="bg-gradient-to-r from-gold via-gold-light to-gold text-navy-dark font-bold h-14 px-10 text-lg" data-testid="shop-now-btn">
+                <div className="flex flex-wrap gap-4 relative z-20">
+                  <Button onClick={() => navigate('/products')} className="bg-gradient-to-r from-gold via-gold-light to-gold text-navy-dark font-bold h-14 px-10 text-lg hover:scale-105 transition-transform" data-testid="shop-now-btn">
                     Shop Now <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                   <Button variant="outline" onClick={() => navigate('/contact')} className="border-2 border-white/50 text-white h-14 px-10 text-lg hover:bg-white hover:text-navy-dark">Contact Us</Button>
