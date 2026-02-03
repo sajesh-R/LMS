@@ -1,15 +1,28 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, UploadFile, File, BackgroundTasks
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import bcrypt
+import jwt
+from bson import ObjectId
+import base64
+from io import BytesIO
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch, cm
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT, TA_LEFT
+from sendgrid import SendGridAPIClient
+from sendgrid.helpers.mail import Mail
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,54 +32,1098 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# JWT Config
+JWT_SECRET = os.environ.get('JWT_SECRET', 'gpgt_super_secret_key_2025_uae_secure')
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRATION_HOURS = 24
 
-# Create a router with the /api prefix
+# Stripe Config
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
+
+# SendGrid Config
+SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'noreply@gpgt.ae')
+ADMIN_EMAIL = 'ajith@lenokinfotech'
+
+app = FastAPI(title="GPGT E-Commerce API")
 api_router = APIRouter(prefix="/api")
+security = HTTPBearer(auto_error=False)
 
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# ==================== MODELS ====================
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
+    phone: Optional[str] = None
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    phone: Optional[str] = None
+    role: str = "customer"
+    created_at: str
+
+class AddressModel(BaseModel):
+    full_name: str
+    phone: str
+    address_line1: str
+    address_line2: Optional[str] = None
+    city: str
+    emirate: str
+    postal_code: Optional[str] = None
+    country: str = "UAE"
+
+class ProductCreate(BaseModel):
+    name: str
+    name_ar: Optional[str] = None
+    description: str
+    description_ar: Optional[str] = None
+    price: float
+    offer_price: Optional[float] = None
+    category_id: str
+    sku: str
+    stock: int = 0
+    images: List[str] = []
+    brand: Optional[str] = None
+    specifications: Optional[Dict[str, str]] = {}
+    is_active: bool = True
+    is_featured: bool = False
+
+class ProductUpdate(BaseModel):
+    name: Optional[str] = None
+    name_ar: Optional[str] = None
+    description: Optional[str] = None
+    description_ar: Optional[str] = None
+    price: Optional[float] = None
+    offer_price: Optional[float] = None
+    category_id: Optional[str] = None
+    sku: Optional[str] = None
+    stock: Optional[int] = None
+    images: Optional[List[str]] = None
+    brand: Optional[str] = None
+    specifications: Optional[Dict[str, str]] = None
+    is_active: Optional[bool] = None
+    is_featured: Optional[bool] = None
+
+class CategoryCreate(BaseModel):
+    name: str
+    name_ar: Optional[str] = None
+    description: Optional[str] = None
+    image: Optional[str] = None
+    icon: Optional[str] = None
+    parent_id: Optional[str] = None
+    is_active: bool = True
+
+class CartItem(BaseModel):
+    product_id: str
+    quantity: int
+
+class OrderCreate(BaseModel):
+    items: List[CartItem]
+    shipping_address: AddressModel
+    billing_address: Optional[AddressModel] = None
+    payment_method: str = "card"  # card, cod
+    notes: Optional[str] = None
+
+class SettingsUpdate(BaseModel):
+    payment_enabled: Optional[bool] = None
+    cod_enabled: Optional[bool] = None
+    vat_percentage: Optional[float] = None
+    flat_shipping_rate: Optional[float] = None
+    free_shipping_threshold: Optional[float] = None
+    company_name: Optional[str] = None
+    company_address: Optional[str] = None
+    company_phone: Optional[str] = None
+    company_email: Optional[str] = None
+    company_trn: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    delivery_emirates: Optional[List[str]] = None
+
+class CheckoutRequest(BaseModel):
+    order_id: str
+    origin_url: str
+
+# ==================== HELPER FUNCTIONS ====================
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+def verify_password(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode(), hashed.encode())
+
+def create_token(user_id: str, role: str = "customer") -> str:
+    payload = {
+        "user_id": user_id,
+        "role": role,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def decode_token(token: str) -> dict:
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if not credentials:
+        return None
+    payload = decode_token(credentials.credentials)
+    user = await db.users.find_one({"id": payload["user_id"]}, {"_id": 0, "password": 0})
+    return user
+
+async def require_auth(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    payload = decode_token(credentials.credentials)
+    user = await db.users.find_one({"id": payload["user_id"]}, {"_id": 0, "password": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return user
+
+async def require_admin(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    user = await require_auth(credentials)
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
+async def get_settings():
+    settings = await db.settings.find_one({"id": "global"}, {"_id": 0})
+    if not settings:
+        default_settings = {
+            "id": "global",
+            "payment_enabled": True,
+            "cod_enabled": True,
+            "vat_percentage": 5.0,
+            "flat_shipping_rate": 25.0,
+            "free_shipping_threshold": 500.0,
+            "company_name": "Grand Palace General Trading",
+            "company_address": "Dubai, UAE",
+            "company_phone": "+971 4 456 7890",
+            "company_email": "info@gpgt.ae",
+            "company_trn": "TRN123456789",
+            "whatsapp_number": "+971 4 456 7890",
+            "delivery_emirates": ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"]
+        }
+        await db.settings.insert_one(default_settings)
+        return default_settings
+    return settings
+
+def generate_order_number():
+    return f"GPGT-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:8].upper()}"
+
+def generate_invoice_number():
+    return f"INV-{datetime.now().strftime('%Y%m%d%H%M%S')}-{str(uuid.uuid4())[:4].upper()}"
+
+async def send_order_email(order: dict, to_admin: bool = False):
+    """Send order notification email"""
+    if not SENDGRID_API_KEY:
+        logger.warning("SendGrid API key not configured, skipping email")
+        return False
     
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    settings = await get_settings()
+    recipient = ADMIN_EMAIL if to_admin else order.get("customer_email")
+    
+    if not recipient:
+        return False
+    
+    subject = f"New Order #{order['order_number']}" if to_admin else f"Order Confirmation - #{order['order_number']}"
+    
+    items_html = ""
+    for item in order.get("items", []):
+        items_html += f"""
+        <tr>
+            <td style="padding: 10px; border-bottom: 1px solid #eee;">{item['product_name']}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">{item['quantity']}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">AED {item['unit_price']:.2f}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">AED {item['total_price']:.2f}</td>
+        </tr>
+        """
+    
+    html_content = f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #0a1628 0%, #1a2744 100%); padding: 20px; text-align: center;">
+            <h1 style="color: #d4af37; margin: 0;">Grand Palace General Trading</h1>
+            <p style="color: #fff; margin: 5px 0;">Quality Building Materials</p>
+        </div>
+        
+        <div style="padding: 20px;">
+            <h2 style="color: #0a1628;">Order #{order['order_number']}</h2>
+            <p><strong>Date:</strong> {order.get('created_at', '')}</p>
+            <p><strong>Status:</strong> {order.get('status', 'pending').upper()}</p>
+            <p><strong>Payment Method:</strong> {order.get('payment_method', 'card').upper()}</p>
+            
+            <h3 style="color: #0a1628; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Order Items</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f5f5f5;">
+                        <th style="padding: 10px; text-align: left;">Product</th>
+                        <th style="padding: 10px; text-align: center;">Qty</th>
+                        <th style="padding: 10px; text-align: right;">Price</th>
+                        <th style="padding: 10px; text-align: right;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {items_html}
+                </tbody>
+            </table>
+            
+            <div style="margin-top: 20px; text-align: right;">
+                <p><strong>Subtotal:</strong> AED {order.get('subtotal', 0):.2f}</p>
+                <p><strong>VAT (5%):</strong> AED {order.get('vat_amount', 0):.2f}</p>
+                <p><strong>Shipping:</strong> AED {order.get('shipping_cost', 0):.2f}</p>
+                <p style="font-size: 18px; color: #d4af37;"><strong>Total:</strong> AED {order.get('total', 0):.2f}</p>
+            </div>
+            
+            <h3 style="color: #0a1628; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Shipping Address</h3>
+            <p>
+                {order.get('shipping_address', {}).get('full_name', '')}<br>
+                {order.get('shipping_address', {}).get('address_line1', '')}<br>
+                {order.get('shipping_address', {}).get('city', '')}, {order.get('shipping_address', {}).get('emirate', '')}<br>
+                {order.get('shipping_address', {}).get('phone', '')}
+            </p>
+        </div>
+        
+        <div style="background: #0a1628; padding: 20px; text-align: center; color: #fff;">
+            <p style="margin: 0;">Thank you for your order!</p>
+            <p style="margin: 5px 0; color: #d4af37;">{settings.get('company_phone', '')}</p>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        message = Mail(from_email=SENDER_EMAIL, to_emails=recipient, subject=subject, html_content=html_content)
+        sg = SendGridAPIClient(SENDGRID_API_KEY)
+        response = sg.send(message)
+        return response.status_code == 202
+    except Exception as e:
+        logger.error(f"Email send failed: {e}")
+        return False
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+async def generate_invoice_pdf(order: dict) -> bytes:
+    """Generate PDF invoice for an order"""
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=30, leftMargin=30, topMargin=30, bottomMargin=30)
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    settings = await get_settings()
+    
+    # Custom styles
+    title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=24, textColor=colors.HexColor('#0a1628'), alignment=TA_CENTER)
+    header_style = ParagraphStyle('Header', parent=styles['Normal'], fontSize=10, textColor=colors.HexColor('#666666'), alignment=TA_CENTER)
+    section_style = ParagraphStyle('Section', parent=styles['Heading2'], fontSize=14, textColor=colors.HexColor('#d4af37'), spaceAfter=10)
+    
+    # Header
+    elements.append(Paragraph(settings.get('company_name', 'Grand Palace General Trading'), title_style))
+    elements.append(Paragraph(f"{settings.get('company_address', '')} | {settings.get('company_phone', '')} | TRN: {settings.get('company_trn', '')}", header_style))
+    elements.append(Spacer(1, 20))
+    
+    # Invoice details
+    elements.append(Paragraph("TAX INVOICE", section_style))
+    invoice_data = [
+        ["Invoice Number:", order.get('invoice_number', ''), "Date:", order.get('created_at', '')[:10]],
+        ["Order Number:", order.get('order_number', ''), "Status:", order.get('status', '').upper()],
+    ]
+    invoice_table = Table(invoice_data, colWidths=[100, 150, 80, 150])
+    invoice_table.setStyle(TableStyle([
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+        ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),
+    ]))
+    elements.append(invoice_table)
+    elements.append(Spacer(1, 20))
+    
+    # Customer details
+    elements.append(Paragraph("Bill To:", section_style))
+    shipping = order.get('shipping_address', {})
+    customer_info = f"{shipping.get('full_name', '')}<br/>{shipping.get('address_line1', '')}<br/>{shipping.get('city', '')}, {shipping.get('emirate', '')}<br/>Phone: {shipping.get('phone', '')}"
+    elements.append(Paragraph(customer_info, styles['Normal']))
+    elements.append(Spacer(1, 20))
+    
+    # Items table
+    elements.append(Paragraph("Order Items:", section_style))
+    items_data = [["#", "Product", "Qty", "Unit Price", "Total"]]
+    for idx, item in enumerate(order.get('items', []), 1):
+        items_data.append([
+            str(idx),
+            item.get('product_name', ''),
+            str(item.get('quantity', 0)),
+            f"AED {item.get('unit_price', 0):.2f}",
+            f"AED {item.get('total_price', 0):.2f}"
+        ])
+    
+    items_table = Table(items_data, colWidths=[30, 230, 50, 80, 80])
+    items_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0a1628')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('ALIGN', (1, 0), (1, -1), 'LEFT'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#dddddd')),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f9f9f9')]),
+    ]))
+    elements.append(items_table)
+    elements.append(Spacer(1, 20))
+    
+    # Totals
+    totals_data = [
+        ["Subtotal:", f"AED {order.get('subtotal', 0):.2f}"],
+        [f"VAT ({settings.get('vat_percentage', 5)}%):", f"AED {order.get('vat_amount', 0):.2f}"],
+        ["Shipping:", f"AED {order.get('shipping_cost', 0):.2f}"],
+        ["TOTAL:", f"AED {order.get('total', 0):.2f}"],
+    ]
+    totals_table = Table(totals_data, colWidths=[380, 100])
+    totals_table.setStyle(TableStyle([
+        ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+        ('TEXTCOLOR', (0, -1), (-1, -1), colors.HexColor('#d4af37')),
+        ('LINEABOVE', (0, -1), (-1, -1), 2, colors.HexColor('#d4af37')),
+    ]))
+    elements.append(totals_table)
+    elements.append(Spacer(1, 30))
+    
+    # Footer
+    footer_style = ParagraphStyle('Footer', parent=styles['Normal'], fontSize=9, textColor=colors.HexColor('#888888'), alignment=TA_CENTER)
+    elements.append(Paragraph("Thank you for your business!", footer_style))
+    elements.append(Paragraph(f"{settings.get('company_name', '')} - Your Trusted Partner in Construction & Trading", footer_style))
+    
+    doc.build(elements)
+    return buffer.getvalue()
 
-# Add your routes to the router instead of directly to app
+# ==================== AUTH ROUTES ====================
+
+@api_router.post("/auth/register")
+async def register(user: UserCreate):
+    existing = await db.users.find_one({"email": user.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "email": user.email,
+        "password": hash_password(user.password),
+        "name": user.name,
+        "phone": user.phone,
+        "role": "customer",
+        "addresses": [],
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.users.insert_one(user_doc)
+    token = create_token(user_id)
+    return {"token": token, "user": {k: v for k, v in user_doc.items() if k not in ["password", "_id"]}}
+
+@api_router.post("/auth/login")
+async def login(credentials: UserLogin):
+    user = await db.users.find_one({"email": credentials.email})
+    if not user or not verify_password(credentials.password, user["password"]):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    token = create_token(user["id"], user.get("role", "customer"))
+    return {"token": token, "user": {k: v for k, v in user.items() if k not in ["password", "_id"]}}
+
+@api_router.get("/auth/me")
+async def get_me(user: dict = Depends(require_auth)):
+    return user
+
+@api_router.post("/auth/admin/create")
+async def create_admin(user: UserCreate, admin: dict = Depends(require_admin)):
+    """Create admin user (super admin only)"""
+    existing = await db.users.find_one({"email": user.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "email": user.email,
+        "password": hash_password(user.password),
+        "name": user.name,
+        "phone": user.phone,
+        "role": "admin",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.users.insert_one(user_doc)
+    return {"message": "Admin created", "user_id": user_id}
+
+# ==================== CATEGORY ROUTES ====================
+
+@api_router.get("/categories")
+async def get_categories():
+    categories = await db.categories.find({"is_active": True}, {"_id": 0}).to_list(100)
+    return categories
+
+@api_router.get("/categories/all")
+async def get_all_categories(admin: dict = Depends(require_admin)):
+    categories = await db.categories.find({}, {"_id": 0}).to_list(100)
+    return categories
+
+@api_router.get("/categories/{category_id}")
+async def get_category(category_id: str):
+    category = await db.categories.find_one({"id": category_id}, {"_id": 0})
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return category
+
+@api_router.post("/categories")
+async def create_category(category: CategoryCreate, admin: dict = Depends(require_admin)):
+    category_id = str(uuid.uuid4())
+    category_doc = {
+        "id": category_id,
+        **category.model_dump(),
+        "product_count": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.categories.insert_one(category_doc)
+    return {"id": category_id, "message": "Category created"}
+
+@api_router.put("/categories/{category_id}")
+async def update_category(category_id: str, category: CategoryCreate, admin: dict = Depends(require_admin)):
+    result = await db.categories.update_one({"id": category_id}, {"$set": category.model_dump()})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return {"message": "Category updated"}
+
+@api_router.delete("/categories/{category_id}")
+async def delete_category(category_id: str, admin: dict = Depends(require_admin)):
+    result = await db.categories.delete_one({"id": category_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return {"message": "Category deleted"}
+
+# ==================== PRODUCT ROUTES ====================
+
+@api_router.get("/products")
+async def get_products(
+    category_id: Optional[str] = None,
+    search: Optional[str] = None,
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
+    brand: Optional[str] = None,
+    featured: Optional[bool] = None,
+    sort_by: Optional[str] = "created_at",
+    sort_order: Optional[str] = "desc",
+    page: int = 1,
+    limit: int = 20
+):
+    query = {"is_active": True}
+    
+    if category_id:
+        query["category_id"] = category_id
+    if search:
+        query["$or"] = [
+            {"name": {"$regex": search, "$options": "i"}},
+            {"description": {"$regex": search, "$options": "i"}},
+            {"sku": {"$regex": search, "$options": "i"}}
+        ]
+    if min_price is not None:
+        query["price"] = {"$gte": min_price}
+    if max_price is not None:
+        query.setdefault("price", {})["$lte"] = max_price
+    if brand:
+        query["brand"] = brand
+    if featured:
+        query["is_featured"] = True
+    
+    sort_dir = -1 if sort_order == "desc" else 1
+    skip = (page - 1) * limit
+    
+    total = await db.products.count_documents(query)
+    products = await db.products.find(query, {"_id": 0}).sort(sort_by, sort_dir).skip(skip).limit(limit).to_list(limit)
+    
+    return {
+        "products": products,
+        "total": total,
+        "page": page,
+        "pages": (total + limit - 1) // limit
+    }
+
+@api_router.get("/products/all")
+async def get_all_products(admin: dict = Depends(require_admin), page: int = 1, limit: int = 50):
+    skip = (page - 1) * limit
+    total = await db.products.count_documents({})
+    products = await db.products.find({}, {"_id": 0}).skip(skip).limit(limit).to_list(limit)
+    return {"products": products, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+
+@api_router.get("/products/{product_id}")
+async def get_product(product_id: str):
+    product = await db.products.find_one({"id": product_id}, {"_id": 0})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return product
+
+@api_router.post("/products")
+async def create_product(product: ProductCreate, admin: dict = Depends(require_admin)):
+    # Check SKU uniqueness
+    existing = await db.products.find_one({"sku": product.sku})
+    if existing:
+        raise HTTPException(status_code=400, detail="SKU already exists")
+    
+    product_id = str(uuid.uuid4())
+    product_doc = {
+        "id": product_id,
+        **product.model_dump(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.products.insert_one(product_doc)
+    
+    # Update category product count
+    await db.categories.update_one({"id": product.category_id}, {"$inc": {"product_count": 1}})
+    
+    return {"id": product_id, "message": "Product created"}
+
+@api_router.put("/products/{product_id}")
+async def update_product(product_id: str, product: ProductUpdate, admin: dict = Depends(require_admin)):
+    update_data = {k: v for k, v in product.model_dump().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    result = await db.products.update_one({"id": product_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return {"message": "Product updated"}
+
+@api_router.delete("/products/{product_id}")
+async def delete_product(product_id: str, admin: dict = Depends(require_admin)):
+    product = await db.products.find_one({"id": product_id})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    await db.products.delete_one({"id": product_id})
+    await db.categories.update_one({"id": product["category_id"]}, {"$inc": {"product_count": -1}})
+    
+    return {"message": "Product deleted"}
+
+# ==================== CART ROUTES ====================
+
+@api_router.get("/cart")
+async def get_cart(user: dict = Depends(get_current_user), session_id: Optional[str] = None):
+    query = {"user_id": user["id"]} if user else {"session_id": session_id}
+    if not query.get("user_id") and not query.get("session_id"):
+        return {"items": [], "subtotal": 0, "vat": 0, "shipping": 0, "total": 0}
+    
+    cart = await db.carts.find_one(query, {"_id": 0})
+    if not cart:
+        return {"items": [], "subtotal": 0, "vat": 0, "shipping": 0, "total": 0}
+    
+    # Enrich with product details
+    settings = await get_settings()
+    enriched_items = []
+    subtotal = 0
+    
+    for item in cart.get("items", []):
+        product = await db.products.find_one({"id": item["product_id"]}, {"_id": 0})
+        if product:
+            price = product.get("offer_price") or product.get("price", 0)
+            item_total = price * item["quantity"]
+            enriched_items.append({
+                **item,
+                "product": product,
+                "unit_price": price,
+                "total_price": item_total
+            })
+            subtotal += item_total
+    
+    vat = subtotal * (settings.get("vat_percentage", 5) / 100)
+    shipping = 0 if subtotal >= settings.get("free_shipping_threshold", 500) else settings.get("flat_shipping_rate", 25)
+    
+    return {
+        "items": enriched_items,
+        "subtotal": round(subtotal, 2),
+        "vat": round(vat, 2),
+        "shipping": round(shipping, 2),
+        "total": round(subtotal + vat + shipping, 2)
+    }
+
+@api_router.post("/cart/add")
+async def add_to_cart(item: CartItem, user: dict = Depends(get_current_user), session_id: Optional[str] = None):
+    # Validate product
+    product = await db.products.find_one({"id": item.product_id, "is_active": True})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    if product.get("stock", 0) < item.quantity:
+        raise HTTPException(status_code=400, detail="Insufficient stock")
+    
+    query = {"user_id": user["id"]} if user else {"session_id": session_id or str(uuid.uuid4())}
+    cart = await db.carts.find_one(query)
+    
+    if cart:
+        # Check if product already in cart
+        existing_item = next((i for i in cart.get("items", []) if i["product_id"] == item.product_id), None)
+        if existing_item:
+            await db.carts.update_one(
+                {**query, "items.product_id": item.product_id},
+                {"$inc": {"items.$.quantity": item.quantity}}
+            )
+        else:
+            await db.carts.update_one(query, {"$push": {"items": item.model_dump()}})
+    else:
+        cart_doc = {
+            **query,
+            "items": [item.model_dump()],
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.carts.insert_one(cart_doc)
+    
+    return {"message": "Added to cart", "session_id": query.get("session_id")}
+
+@api_router.put("/cart/update")
+async def update_cart_item(item: CartItem, user: dict = Depends(get_current_user), session_id: Optional[str] = None):
+    query = {"user_id": user["id"]} if user else {"session_id": session_id}
+    
+    if item.quantity <= 0:
+        await db.carts.update_one(query, {"$pull": {"items": {"product_id": item.product_id}}})
+    else:
+        await db.carts.update_one(
+            {**query, "items.product_id": item.product_id},
+            {"$set": {"items.$.quantity": item.quantity}}
+        )
+    
+    return {"message": "Cart updated"}
+
+@api_router.delete("/cart/remove/{product_id}")
+async def remove_from_cart(product_id: str, user: dict = Depends(get_current_user), session_id: Optional[str] = None):
+    query = {"user_id": user["id"]} if user else {"session_id": session_id}
+    await db.carts.update_one(query, {"$pull": {"items": {"product_id": product_id}}})
+    return {"message": "Item removed"}
+
+@api_router.delete("/cart/clear")
+async def clear_cart(user: dict = Depends(get_current_user), session_id: Optional[str] = None):
+    query = {"user_id": user["id"]} if user else {"session_id": session_id}
+    await db.carts.delete_one(query)
+    return {"message": "Cart cleared"}
+
+# ==================== ORDER ROUTES ====================
+
+@api_router.post("/orders")
+async def create_order(order: OrderCreate, background_tasks: BackgroundTasks, user: dict = Depends(get_current_user), session_id: Optional[str] = None):
+    settings = await get_settings()
+    
+    # Validate items and calculate totals
+    items_data = []
+    subtotal = 0
+    
+    for item in order.items:
+        product = await db.products.find_one({"id": item.product_id, "is_active": True})
+        if not product:
+            raise HTTPException(status_code=400, detail=f"Product {item.product_id} not found")
+        if product.get("stock", 0) < item.quantity:
+            raise HTTPException(status_code=400, detail=f"Insufficient stock for {product['name']}")
+        
+        price = product.get("offer_price") or product.get("price", 0)
+        item_total = price * item.quantity
+        items_data.append({
+            "product_id": item.product_id,
+            "product_name": product["name"],
+            "sku": product["sku"],
+            "quantity": item.quantity,
+            "unit_price": price,
+            "total_price": item_total,
+            "image": product.get("images", [""])[0] if product.get("images") else ""
+        })
+        subtotal += item_total
+    
+    vat_amount = subtotal * (settings.get("vat_percentage", 5) / 100)
+    shipping_cost = 0 if subtotal >= settings.get("free_shipping_threshold", 500) else settings.get("flat_shipping_rate", 25)
+    total = subtotal + vat_amount + shipping_cost
+    
+    order_id = str(uuid.uuid4())
+    order_number = generate_order_number()
+    invoice_number = generate_invoice_number()
+    
+    order_doc = {
+        "id": order_id,
+        "order_number": order_number,
+        "invoice_number": invoice_number,
+        "user_id": user["id"] if user else None,
+        "customer_email": user["email"] if user else order.shipping_address.full_name,
+        "items": items_data,
+        "shipping_address": order.shipping_address.model_dump(),
+        "billing_address": order.billing_address.model_dump() if order.billing_address else order.shipping_address.model_dump(),
+        "payment_method": order.payment_method,
+        "subtotal": round(subtotal, 2),
+        "vat_amount": round(vat_amount, 2),
+        "vat_percentage": settings.get("vat_percentage", 5),
+        "shipping_cost": round(shipping_cost, 2),
+        "total": round(total, 2),
+        "status": "pending",
+        "payment_status": "pending",
+        "notes": order.notes,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.orders.insert_one(order_doc)
+    
+    # Update stock
+    for item in order.items:
+        await db.products.update_one({"id": item.product_id}, {"$inc": {"stock": -item.quantity}})
+    
+    # Clear cart
+    query = {"user_id": user["id"]} if user else {"session_id": session_id}
+    if query.get("user_id") or query.get("session_id"):
+        await db.carts.delete_one(query)
+    
+    # Handle payment
+    if order.payment_method == "cod" or not settings.get("payment_enabled", True):
+        order_doc["status"] = "confirmed"
+        order_doc["payment_status"] = "cod" if order.payment_method == "cod" else "pending"
+        await db.orders.update_one({"id": order_id}, {"$set": {"status": order_doc["status"], "payment_status": order_doc["payment_status"]}})
+        
+        # Send email notification
+        background_tasks.add_task(send_order_email, order_doc, to_admin=True)
+        if user:
+            background_tasks.add_task(send_order_email, order_doc, to_admin=False)
+    
+    return {
+        "order_id": order_id,
+        "order_number": order_number,
+        "total": round(total, 2),
+        "requires_payment": order.payment_method == "card" and settings.get("payment_enabled", True)
+    }
+
+@api_router.get("/orders")
+async def get_orders(user: dict = Depends(require_auth), page: int = 1, limit: int = 20):
+    skip = (page - 1) * limit
+    query = {"user_id": user["id"]}
+    
+    total = await db.orders.count_documents(query)
+    orders = await db.orders.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    return {"orders": orders, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+
+@api_router.get("/orders/all")
+async def get_all_orders(admin: dict = Depends(require_admin), status: Optional[str] = None, page: int = 1, limit: int = 50):
+    query = {}
+    if status:
+        query["status"] = status
+    
+    skip = (page - 1) * limit
+    total = await db.orders.count_documents(query)
+    orders = await db.orders.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    return {"orders": orders, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+
+@api_router.get("/orders/{order_id}")
+async def get_order(order_id: str, user: dict = Depends(get_current_user)):
+    query = {"id": order_id}
+    if user and user.get("role") != "admin":
+        query["user_id"] = user["id"]
+    
+    order = await db.orders.find_one(query, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+@api_router.put("/orders/{order_id}/status")
+async def update_order_status(order_id: str, status: str, admin: dict = Depends(require_admin)):
+    valid_statuses = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"]
+    if status not in valid_statuses:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    
+    result = await db.orders.update_one(
+        {"id": order_id},
+        {"$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    return {"message": "Order status updated"}
+
+@api_router.get("/orders/{order_id}/invoice")
+async def download_invoice(order_id: str, user: dict = Depends(get_current_user)):
+    query = {"id": order_id}
+    if user and user.get("role") != "admin":
+        query["user_id"] = user["id"]
+    
+    order = await db.orders.find_one(query, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    pdf_bytes = await generate_invoice_pdf(order)
+    pdf_base64 = base64.b64encode(pdf_bytes).decode()
+    
+    return {
+        "filename": f"invoice_{order['invoice_number']}.pdf",
+        "content": pdf_base64,
+        "content_type": "application/pdf"
+    }
+
+# ==================== PAYMENT ROUTES ====================
+
+@api_router.post("/checkout/create-session")
+async def create_checkout_session(request: CheckoutRequest):
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest, CheckoutSessionResponse
+    
+    settings = await get_settings()
+    if not settings.get("payment_enabled", True):
+        raise HTTPException(status_code=400, detail="Online payment is disabled")
+    
+    order = await db.orders.find_one({"id": request.order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order.get("payment_status") == "paid":
+        raise HTTPException(status_code=400, detail="Order already paid")
+    
+    webhook_url = f"{request.origin_url}/api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    
+    success_url = f"{request.origin_url}/checkout/success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{request.origin_url}/checkout/cancel"
+    
+    checkout_request = CheckoutSessionRequest(
+        amount=float(order["total"]),
+        currency="aed",
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "order_id": order["id"],
+            "order_number": order["order_number"]
+        }
+    )
+    
+    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_request)
+    
+    # Create payment transaction record
+    transaction_doc = {
+        "id": str(uuid.uuid4()),
+        "session_id": session.session_id,
+        "order_id": order["id"],
+        "order_number": order["order_number"],
+        "amount": order["total"],
+        "currency": "AED",
+        "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.payment_transactions.insert_one(transaction_doc)
+    
+    return {"checkout_url": session.url, "session_id": session.session_id}
+
+@api_router.get("/checkout/status/{session_id}")
+async def check_payment_status(session_id: str, background_tasks: BackgroundTasks):
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutStatusResponse
+    
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+    status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+    
+    # Update transaction and order
+    transaction = await db.payment_transactions.find_one({"session_id": session_id})
+    if transaction:
+        await db.payment_transactions.update_one(
+            {"session_id": session_id},
+            {"$set": {"payment_status": status.payment_status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        
+        if status.payment_status == "paid":
+            order = await db.orders.find_one({"id": transaction["order_id"]}, {"_id": 0})
+            if order and order.get("payment_status") != "paid":
+                await db.orders.update_one(
+                    {"id": transaction["order_id"]},
+                    {"$set": {"payment_status": "paid", "status": "confirmed", "updated_at": datetime.now(timezone.utc).isoformat()}}
+                )
+                
+                # Send confirmation emails
+                order["payment_status"] = "paid"
+                order["status"] = "confirmed"
+                background_tasks.add_task(send_order_email, order, to_admin=True)
+                background_tasks.add_task(send_order_email, order, to_admin=False)
+    
+    return {
+        "status": status.status,
+        "payment_status": status.payment_status,
+        "amount": status.amount_total,
+        "currency": status.currency
+    }
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request, background_tasks: BackgroundTasks):
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout
+    
+    body = await request.body()
+    signature = request.headers.get("Stripe-Signature")
+    
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+    
+    try:
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        if webhook_response.payment_status == "paid":
+            order_id = webhook_response.metadata.get("order_id")
+            if order_id:
+                order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+                if order and order.get("payment_status") != "paid":
+                    await db.orders.update_one(
+                        {"id": order_id},
+                        {"$set": {"payment_status": "paid", "status": "confirmed", "updated_at": datetime.now(timezone.utc).isoformat()}}
+                    )
+                    
+                    order["payment_status"] = "paid"
+                    order["status"] = "confirmed"
+                    background_tasks.add_task(send_order_email, order, to_admin=True)
+        
+        return {"status": "success"}
+    except Exception as e:
+        logger.error(f"Webhook error: {e}")
+        return {"status": "error", "message": str(e)}
+
+# ==================== SETTINGS ROUTES ====================
+
+@api_router.get("/settings")
+async def get_public_settings():
+    settings = await get_settings()
+    # Return only public settings
+    return {
+        "payment_enabled": settings.get("payment_enabled", True),
+        "cod_enabled": settings.get("cod_enabled", True),
+        "vat_percentage": settings.get("vat_percentage", 5),
+        "free_shipping_threshold": settings.get("free_shipping_threshold", 500),
+        "company_name": settings.get("company_name", ""),
+        "company_phone": settings.get("company_phone", ""),
+        "whatsapp_number": settings.get("whatsapp_number", ""),
+        "delivery_emirates": settings.get("delivery_emirates", [])
+    }
+
+@api_router.get("/settings/admin")
+async def get_admin_settings(admin: dict = Depends(require_admin)):
+    return await get_settings()
+
+@api_router.put("/settings")
+async def update_settings(settings: SettingsUpdate, admin: dict = Depends(require_admin)):
+    update_data = {k: v for k, v in settings.model_dump().items() if v is not None}
+    await db.settings.update_one({"id": "global"}, {"$set": update_data}, upsert=True)
+    return {"message": "Settings updated"}
+
+# ==================== DASHBOARD ROUTES ====================
+
+@api_router.get("/dashboard/stats")
+async def get_dashboard_stats(admin: dict = Depends(require_admin)):
+    total_products = await db.products.count_documents({})
+    active_products = await db.products.count_documents({"is_active": True})
+    total_orders = await db.orders.count_documents({})
+    pending_orders = await db.orders.count_documents({"status": "pending"})
+    total_customers = await db.users.count_documents({"role": "customer"})
+    
+    # Revenue calculation
+    pipeline = [
+        {"$match": {"payment_status": "paid"}},
+        {"$group": {"_id": None, "total": {"$sum": "$total"}}}
+    ]
+    revenue_result = await db.orders.aggregate(pipeline).to_list(1)
+    total_revenue = revenue_result[0]["total"] if revenue_result else 0
+    
+    return {
+        "total_products": total_products,
+        "active_products": active_products,
+        "total_orders": total_orders,
+        "pending_orders": pending_orders,
+        "total_customers": total_customers,
+        "total_revenue": round(total_revenue, 2)
+    }
+
+@api_router.get("/dashboard/recent-orders")
+async def get_recent_orders(admin: dict = Depends(require_admin), limit: int = 10):
+    orders = await db.orders.find({}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+    return orders
+
+# ==================== CUSTOMERS ROUTES ====================
+
+@api_router.get("/customers")
+async def get_customers(admin: dict = Depends(require_admin), page: int = 1, limit: int = 50):
+    skip = (page - 1) * limit
+    total = await db.users.count_documents({"role": "customer"})
+    customers = await db.users.find({"role": "customer"}, {"_id": 0, "password": 0}).skip(skip).limit(limit).to_list(limit)
+    return {"customers": customers, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+
+# ==================== SEED DATA ====================
+
+@api_router.post("/seed")
+async def seed_data():
+    """Seed initial data for testing"""
+    # Check if already seeded
+    existing_admin = await db.users.find_one({"email": "admin@gpgt.ae"})
+    if existing_admin:
+        return {"message": "Data already seeded"}
+    
+    # Create admin user
+    admin_doc = {
+        "id": str(uuid.uuid4()),
+        "email": "admin@gpgt.ae",
+        "password": hash_password("admin123"),
+        "name": "Admin User",
+        "phone": "+971 4 456 7890",
+        "role": "admin",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.users.insert_one(admin_doc)
+    
+    # Create categories
+    categories = [
+        {"id": str(uuid.uuid4()), "name": "Sanitaryware", "name_ar": "أدوات صحية", "icon": "Droplets", "image": "https://images.unsplash.com/photo-1580810734898-5e1753f23337?w=400", "product_count": 0, "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Electrical", "name_ar": "كهربائية", "icon": "Zap", "image": "https://images.unsplash.com/photo-1621905251918-48416bd8575a?w=400", "product_count": 0, "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Lightings", "name_ar": "إضاءة", "icon": "Lightbulb", "image": "https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400", "product_count": 0, "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Safety", "name_ar": "السلامة", "icon": "Shield", "image": "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=400", "product_count": 0, "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Tools", "name_ar": "أدوات", "icon": "Wrench", "image": "https://images.unsplash.com/photo-1745449563046-f75d0bd28f46?w=400", "product_count": 0, "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Plumbing", "name_ar": "سباكة", "icon": "Pipette", "image": "https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=400", "product_count": 0, "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Paints", "name_ar": "دهانات", "icon": "Paintbrush", "image": "https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=400", "product_count": 0, "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Hardware", "name_ar": "أجهزة", "icon": "Hammer", "image": "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400", "product_count": 0, "is_active": True},
+    ]
+    
+    for cat in categories:
+        cat["created_at"] = datetime.now(timezone.utc).isoformat()
+    await db.categories.insert_many(categories)
+    
+    # Create sample products
+    products = [
+        {"name": "Premium Toilet Set", "name_ar": "مجموعة مراحيض فاخرة", "description": "High-quality ceramic toilet set with soft-close seat", "price": 1299.00, "offer_price": 999.00, "category_id": categories[0]["id"], "sku": "SAN-001", "stock": 50, "images": ["https://images.unsplash.com/photo-1585412727339-54e4bae3bbf9?w=400"], "brand": "Grohe", "is_active": True, "is_featured": True},
+        {"name": "Electric Wire 2.5mm", "name_ar": "سلك كهربائي 2.5 مم", "description": "High-quality copper wire for electrical installations", "price": 89.00, "category_id": categories[1]["id"], "sku": "ELE-001", "stock": 200, "images": ["https://images.unsplash.com/photo-1621905251918-48416bd8575a?w=400"], "brand": "Philips", "is_active": True, "is_featured": False},
+        {"name": "LED Panel Light 60W", "name_ar": "لوحة إضاءة LED 60 واط", "description": "Energy-efficient LED panel light for commercial use", "price": 149.00, "offer_price": 119.00, "category_id": categories[2]["id"], "sku": "LIG-001", "stock": 100, "images": ["https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400"], "brand": "Philips", "is_active": True, "is_featured": True},
+        {"name": "Safety Helmet", "name_ar": "خوذة أمان", "description": "Industrial safety helmet with adjustable strap", "price": 45.00, "category_id": categories[3]["id"], "sku": "SAF-001", "stock": 300, "images": ["https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=400"], "brand": "3M", "is_active": True, "is_featured": False},
+        {"name": "DeWalt Power Drill", "name_ar": "مثقاب ديوالت", "description": "Professional cordless power drill with battery", "price": 599.00, "offer_price": 499.00, "category_id": categories[4]["id"], "sku": "TOO-001", "stock": 75, "images": ["https://images.unsplash.com/photo-1745449563046-f75d0bd28f46?w=400"], "brand": "DeWalt", "is_active": True, "is_featured": True},
+        {"name": "PVC Pipe 4 inch", "name_ar": "أنبوب PVC 4 بوصة", "description": "Durable PVC pipe for plumbing installations", "price": 35.00, "category_id": categories[5]["id"], "sku": "PLU-001", "stock": 500, "images": ["https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=400"], "brand": "Wavin", "is_active": True, "is_featured": False},
+        {"name": "Interior Wall Paint", "name_ar": "طلاء حائط داخلي", "description": "Premium interior wall paint, 20L bucket", "price": 189.00, "category_id": categories[6]["id"], "sku": "PAI-001", "stock": 150, "images": ["https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=400"], "brand": "Jotun", "is_active": True, "is_featured": True},
+        {"name": "Door Lock Set", "name_ar": "مجموعة قفل الباب", "description": "High-security door lock set with keys", "price": 129.00, "offer_price": 99.00, "category_id": categories[7]["id"], "sku": "HAR-001", "stock": 200, "images": ["https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"], "brand": "Yale", "is_active": True, "is_featured": False},
+    ]
+    
+    for prod in products:
+        prod["id"] = str(uuid.uuid4())
+        prod["specifications"] = {}
+        prod["created_at"] = datetime.now(timezone.utc).isoformat()
+        prod["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.products.insert_many(products)
+    
+    # Update category product counts
+    for cat in categories:
+        count = await db.products.count_documents({"category_id": cat["id"]})
+        await db.categories.update_one({"id": cat["id"]}, {"$set": {"product_count": count}})
+    
+    return {"message": "Data seeded successfully", "admin_email": "admin@gpgt.ae", "admin_password": "admin123"}
+
+# ==================== MAIN ====================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "GPGT E-Commerce API", "version": "1.0.0"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
 app.include_router(api_router)
 
 app.add_middleware(
@@ -76,13 +1133,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
