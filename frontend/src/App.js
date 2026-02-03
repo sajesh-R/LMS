@@ -610,10 +610,10 @@ const AdminPage = () => {
           </div>
         )}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="hover:border-gold transition-colors cursor-pointer"><CardContent className="p-6 flex items-center gap-4"><Package className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Products</h3><p className="text-sm text-muted-foreground">Manage products</p></div></CardContent></Card>
-          <Card className="hover:border-gold transition-colors cursor-pointer"><CardContent className="p-6 flex items-center gap-4"><FileText className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Orders</h3><p className="text-sm text-muted-foreground">Manage orders</p></div></CardContent></Card>
-          <Card className="hover:border-gold transition-colors cursor-pointer"><CardContent className="p-6 flex items-center gap-4"><Grid className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Categories</h3><p className="text-sm text-muted-foreground">Manage categories</p></div></CardContent></Card>
-          <Card className="hover:border-gold transition-colors cursor-pointer"><CardContent className="p-6 flex items-center gap-4"><Settings className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Settings</h3><p className="text-sm text-muted-foreground">Store settings</p></div></CardContent></Card>
+          <Link to="/admin/products"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-products"><CardContent className="p-6 flex items-center gap-4"><Package className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Products</h3><p className="text-sm text-muted-foreground">Manage products</p></div></CardContent></Card></Link>
+          <Link to="/admin/orders"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-orders"><CardContent className="p-6 flex items-center gap-4"><FileText className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Orders</h3><p className="text-sm text-muted-foreground">Manage orders</p></div></CardContent></Card></Link>
+          <Link to="/admin/categories"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-categories"><CardContent className="p-6 flex items-center gap-4"><Grid className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Categories</h3><p className="text-sm text-muted-foreground">Manage categories</p></div></CardContent></Card></Link>
+          <Link to="/admin/settings"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-settings"><CardContent className="p-6 flex items-center gap-4"><Settings className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Settings</h3><p className="text-sm text-muted-foreground">Store settings</p></div></CardContent></Card></Link>
         </div>
       </div>
     </div>
