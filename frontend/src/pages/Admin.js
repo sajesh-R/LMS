@@ -1,0 +1,392 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useApp } from '@/context/AppContext';
+import axios from 'axios';
+import { toast } from 'sonner';
+import { 
+  Package, FileText, Grid, Settings, Users, Plus, Edit, Trash2, Eye, Search,
+  ChevronLeft, Loader2, Download, Check, X, Image as ImageIcon
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+// Admin Products Management
+export const AdminProducts = () => {
+  const { user, getAuthHeaders } = useApp();
+  const navigate = useNavigate();
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [formData, setFormData] = useState({
+    name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false
+  });
+
+  useEffect(() => {
+    if (!user || user.role !== 'admin') { navigate('/login'); return; }
+    fetchProducts();
+    fetchCategories();
+  }, [user, navigate]);
+
+  const fetchProducts = async () => {
+    try { const res = await axios.get(`${API}/products/all`, { headers: getAuthHeaders() }); setProducts(res.data.products); } catch (e) { toast.error('Failed to load products'); }
+    setLoading(false);
+  };
+
+  const fetchCategories = async () => {
+    try { const res = await axios.get(`${API}/categories/all`, { headers: getAuthHeaders() }); setCategories(res.data); } catch (e) { console.error('Failed to load categories'); }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const data = {
+      ...formData,
+      price: parseFloat(formData.price),
+      offer_price: formData.offer_price ? parseFloat(formData.offer_price) : null,
+      stock: parseInt(formData.stock) || 0,
+      images: formData.images ? formData.images.split(',').map(s => s.trim()) : []
+    };
+    try {
+      if (editingProduct) {
+        await axios.put(`${API}/products/${editingProduct.id}`, data, { headers: getAuthHeaders() });
+        toast.success('Product updated');
+      } else {
+        await axios.post(`${API}/products`, data, { headers: getAuthHeaders() });
+        toast.success('Product created');
+      }
+      setShowForm(false); setEditingProduct(null); fetchProducts();
+      setFormData({ name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false });
+    } catch (e) { toast.error(e.response?.data?.detail || 'Failed to save product'); }
+  };
+
+  const handleEdit = (product) => {
+    setEditingProduct(product);
+    setFormData({
+      name: product.name, description: product.description, price: product.price?.toString(),
+      offer_price: product.offer_price?.toString() || '', category_id: product.category_id,
+      sku: product.sku, stock: product.stock?.toString(), brand: product.brand || '',
+      images: product.images?.join(', ') || '', is_active: product.is_active, is_featured: product.is_featured
+    });
+    setShowForm(true);
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this product?')) return;
+    try { await axios.delete(`${API}/products/${id}`, { headers: getAuthHeaders() }); toast.success('Product deleted'); fetchProducts(); } catch (e) { toast.error('Failed to delete'); }
+  };
+
+  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4"><Link to="/admin" className="text-muted-foreground hover:text-gold"><ChevronLeft className="h-5 w-5" /></Link><h1 className="text-2xl font-bold text-navy">Products Management</h1></div>
+        <Button onClick={() => { setEditingProduct(null); setFormData({ name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false }); setShowForm(true); }} className="bg-gold text-navy-dark"><Plus className="h-4 w-4 mr-2" />Add Product</Button>
+      </div>
+
+      {showForm ? (
+        <Card className="mb-6">
+          <CardHeader><CardTitle>{editingProduct ? 'Edit Product' : 'Add New Product'}</CardTitle></CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-4">
+              <div className="space-y-2"><Label>Name *</Label><Input required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} /></div>
+              <div className="space-y-2"><Label>SKU *</Label><Input required value={formData.sku} onChange={(e) => setFormData({ ...formData, sku: e.target.value })} /></div>
+              <div className="space-y-2 md:col-span-2"><Label>Description *</Label><Textarea required value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Price (AED) *</Label><Input type="number" step="0.01" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Offer Price (AED)</Label><Input type="number" step="0.01" value={formData.offer_price} onChange={(e) => setFormData({ ...formData, offer_price: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Category *</Label>
+                <Select value={formData.category_id} onValueChange={(v) => setFormData({ ...formData, category_id: v })}><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger><SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
+              </div>
+              <div className="space-y-2"><Label>Stock *</Label><Input type="number" required value={formData.stock} onChange={(e) => setFormData({ ...formData, stock: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Brand</Label><Input value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Images (comma-separated URLs)</Label><Input value={formData.images} onChange={(e) => setFormData({ ...formData, images: e.target.value })} placeholder="https://..." /></div>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2"><Switch checked={formData.is_active} onCheckedChange={(v) => setFormData({ ...formData, is_active: v })} /><Label>Active</Label></div>
+                <div className="flex items-center gap-2"><Switch checked={formData.is_featured} onCheckedChange={(v) => setFormData({ ...formData, is_featured: v })} /><Label>Featured</Label></div>
+              </div>
+              <div className="md:col-span-2 flex gap-2"><Button type="submit" className="bg-gold text-navy-dark">Save</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancel</Button></div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>Image</TableHead><TableHead>Name</TableHead><TableHead>SKU</TableHead><TableHead>Price</TableHead><TableHead>Stock</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {products.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell><div className="w-12 h-12 rounded overflow-hidden bg-muted">{p.images?.[0] ? <img src={p.images[0]} alt="" className="w-full h-full object-cover" /> : <ImageIcon className="w-full h-full p-2 text-muted-foreground" />}</div></TableCell>
+                <TableCell><div className="font-medium">{p.name}</div><div className="text-sm text-muted-foreground">{p.brand}</div></TableCell>
+                <TableCell>{p.sku}</TableCell>
+                <TableCell><div className="font-bold text-gold">AED {p.offer_price || p.price}</div>{p.offer_price && <div className="text-sm line-through text-muted-foreground">AED {p.price}</div>}</TableCell>
+                <TableCell><Badge className={p.stock > 10 ? 'bg-green-100 text-green-800' : p.stock > 0 ? 'bg-orange-100 text-orange-800' : 'bg-red-100 text-red-800'}>{p.stock}</Badge></TableCell>
+                <TableCell><Badge className={p.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>{p.is_active ? 'Active' : 'Inactive'}</Badge></TableCell>
+                <TableCell><div className="flex gap-1"><Button size="sm" variant="ghost" onClick={() => handleEdit(p)}><Edit className="h-4 w-4" /></Button><Button size="sm" variant="ghost" className="text-red-500" onClick={() => handleDelete(p.id)}><Trash2 className="h-4 w-4" /></Button></div></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+// Admin Orders Management
+export const AdminOrders = () => {
+  const { user, getAuthHeaders } = useApp();
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+
+  useEffect(() => {
+    if (!user || user.role !== 'admin') { navigate('/login'); return; }
+    fetchOrders();
+  }, [user, navigate]);
+
+  const fetchOrders = async () => {
+    try { const res = await axios.get(`${API}/orders/all`, { headers: getAuthHeaders() }); setOrders(res.data.orders); } catch (e) { toast.error('Failed to load orders'); }
+    setLoading(false);
+  };
+
+  const updateStatus = async (orderId, status) => {
+    try { await axios.put(`${API}/orders/${orderId}/status?status=${status}`, {}, { headers: getAuthHeaders() }); toast.success('Status updated'); fetchOrders(); } catch (e) { toast.error('Failed to update'); }
+  };
+
+  const downloadInvoice = async (orderId) => {
+    try {
+      const res = await axios.get(`${API}/orders/${orderId}/invoice`, { headers: getAuthHeaders() });
+      const link = document.createElement('a');
+      link.href = `data:application/pdf;base64,${res.data.content}`;
+      link.download = res.data.filename;
+      link.click();
+    } catch (e) { toast.error('Failed to download invoice'); }
+  };
+
+  const statusColors = { pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800', processing: 'bg-purple-100 text-purple-800', shipped: 'bg-indigo-100 text-indigo-800', delivered: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800' };
+
+  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center gap-4 mb-6"><Link to="/admin" className="text-muted-foreground hover:text-gold"><ChevronLeft className="h-5 w-5" /></Link><h1 className="text-2xl font-bold text-navy">Orders Management</h1></div>
+      
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>Order #</TableHead><TableHead>Customer</TableHead><TableHead>Items</TableHead><TableHead>Total</TableHead><TableHead>Payment</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {orders.map((o) => (
+              <TableRow key={o.id}>
+                <TableCell><div className="font-medium">{o.order_number}</div><div className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleDateString()}</div></TableCell>
+                <TableCell><div>{o.shipping_address?.full_name}</div><div className="text-sm text-muted-foreground">{o.shipping_address?.phone}</div></TableCell>
+                <TableCell>{o.items?.length} items</TableCell>
+                <TableCell className="font-bold text-gold">AED {o.total?.toFixed(2)}</TableCell>
+                <TableCell><Badge className={o.payment_status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>{o.payment_method === 'cod' ? 'COD' : o.payment_status}</Badge></TableCell>
+                <TableCell>
+                  <Select value={o.status} onValueChange={(v) => updateStatus(o.id, v)}>
+                    <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+                    <SelectContent>{['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <div className="flex gap-1">
+                    <Dialog><DialogTrigger asChild><Button size="sm" variant="ghost" onClick={() => setSelectedOrder(o)}><Eye className="h-4 w-4" /></Button></DialogTrigger>
+                      <DialogContent className="max-w-2xl">
+                        <DialogHeader><DialogTitle>Order {o.order_number}</DialogTitle></DialogHeader>
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-2 gap-4"><div><h4 className="font-semibold mb-2">Shipping Address</h4><p>{o.shipping_address?.full_name}<br/>{o.shipping_address?.address_line1}<br/>{o.shipping_address?.city}, {o.shipping_address?.emirate}<br/>{o.shipping_address?.phone}</p></div><div><h4 className="font-semibold mb-2">Order Details</h4><p>Status: {o.status}<br/>Payment: {o.payment_method} ({o.payment_status})<br/>Date: {new Date(o.created_at).toLocaleString()}</p></div></div>
+                          <div><h4 className="font-semibold mb-2">Items</h4>{o.items?.map((item, i) => <div key={i} className="flex justify-between py-2 border-b"><span>{item.product_name} x{item.quantity}</span><span>AED {item.total_price?.toFixed(2)}</span></div>)}</div>
+                          <div className="text-right space-y-1"><div>Subtotal: AED {o.subtotal?.toFixed(2)}</div><div>VAT: AED {o.vat_amount?.toFixed(2)}</div><div>Shipping: AED {o.shipping_cost?.toFixed(2)}</div><div className="text-lg font-bold text-gold">Total: AED {o.total?.toFixed(2)}</div></div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                    <Button size="sm" variant="ghost" onClick={() => downloadInvoice(o.id)}><Download className="h-4 w-4" /></Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+// Admin Categories Management
+export const AdminCategories = () => {
+  const { user, getAuthHeaders } = useApp();
+  const navigate = useNavigate();
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [formData, setFormData] = useState({ name: '', name_ar: '', description: '', image: '', icon: '', is_active: true });
+
+  useEffect(() => {
+    if (!user || user.role !== 'admin') { navigate('/login'); return; }
+    fetchCategories();
+  }, [user, navigate]);
+
+  const fetchCategories = async () => {
+    try { const res = await axios.get(`${API}/categories/all`, { headers: getAuthHeaders() }); setCategories(res.data); } catch (e) { toast.error('Failed to load categories'); }
+    setLoading(false);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingCategory) {
+        await axios.put(`${API}/categories/${editingCategory.id}`, formData, { headers: getAuthHeaders() });
+        toast.success('Category updated');
+      } else {
+        await axios.post(`${API}/categories`, formData, { headers: getAuthHeaders() });
+        toast.success('Category created');
+      }
+      setShowForm(false); setEditingCategory(null); fetchCategories();
+      setFormData({ name: '', name_ar: '', description: '', image: '', icon: '', is_active: true });
+    } catch (e) { toast.error(e.response?.data?.detail || 'Failed to save category'); }
+  };
+
+  const handleEdit = (cat) => {
+    setEditingCategory(cat);
+    setFormData({ name: cat.name, name_ar: cat.name_ar || '', description: cat.description || '', image: cat.image || '', icon: cat.icon || '', is_active: cat.is_active });
+    setShowForm(true);
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this category?')) return;
+    try { await axios.delete(`${API}/categories/${id}`, { headers: getAuthHeaders() }); toast.success('Category deleted'); fetchCategories(); } catch (e) { toast.error('Failed to delete'); }
+  };
+
+  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4"><Link to="/admin" className="text-muted-foreground hover:text-gold"><ChevronLeft className="h-5 w-5" /></Link><h1 className="text-2xl font-bold text-navy">Categories Management</h1></div>
+        <Button onClick={() => { setEditingCategory(null); setFormData({ name: '', name_ar: '', description: '', image: '', icon: '', is_active: true }); setShowForm(true); }} className="bg-gold text-navy-dark"><Plus className="h-4 w-4 mr-2" />Add Category</Button>
+      </div>
+
+      {showForm && (
+        <Card className="mb-6">
+          <CardHeader><CardTitle>{editingCategory ? 'Edit Category' : 'Add New Category'}</CardTitle></CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-4">
+              <div className="space-y-2"><Label>Name (English) *</Label><Input required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Name (Arabic)</Label><Input value={formData.name_ar} onChange={(e) => setFormData({ ...formData, name_ar: e.target.value })} dir="rtl" /></div>
+              <div className="space-y-2 md:col-span-2"><Label>Description</Label><Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Image URL</Label><Input value={formData.image} onChange={(e) => setFormData({ ...formData, image: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Icon (Lucide icon name)</Label><Input value={formData.icon} onChange={(e) => setFormData({ ...formData, icon: e.target.value })} placeholder="e.g. Droplets, Zap" /></div>
+              <div className="flex items-center gap-2"><Switch checked={formData.is_active} onCheckedChange={(v) => setFormData({ ...formData, is_active: v })} /><Label>Active</Label></div>
+              <div className="md:col-span-2 flex gap-2"><Button type="submit" className="bg-gold text-navy-dark">Save</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancel</Button></div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {categories.map((cat) => (
+          <Card key={cat.id} className="overflow-hidden">
+            <div className="h-32 bg-muted">{cat.image ? <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" /> : <div className="flex items-center justify-center h-full text-muted-foreground"><ImageIcon className="h-12 w-12" /></div>}</div>
+            <CardContent className="p-4">
+              <div className="flex justify-between items-start mb-2">
+                <div><h3 className="font-semibold">{cat.name}</h3>{cat.name_ar && <p className="text-sm text-gold" dir="rtl">{cat.name_ar}</p>}</div>
+                <Badge className={cat.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>{cat.is_active ? 'Active' : 'Inactive'}</Badge>
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">{cat.product_count || 0} products</p>
+              <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => handleEdit(cat)}><Edit className="h-4 w-4 mr-1" />Edit</Button><Button size="sm" variant="outline" className="text-red-500" onClick={() => handleDelete(cat.id)}><Trash2 className="h-4 w-4 mr-1" />Delete</Button></div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Admin Settings
+export const AdminSettings = () => {
+  const { user, getAuthHeaders } = useApp();
+  const navigate = useNavigate();
+  const [settings, setSettings] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!user || user.role !== 'admin') { navigate('/login'); return; }
+    fetchSettings();
+  }, [user, navigate]);
+
+  const fetchSettings = async () => {
+    try { const res = await axios.get(`${API}/settings/admin`, { headers: getAuthHeaders() }); setSettings(res.data); } catch (e) { toast.error('Failed to load settings'); }
+    setLoading(false);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try { await axios.put(`${API}/settings`, settings, { headers: getAuthHeaders() }); toast.success('Settings saved'); } catch (e) { toast.error('Failed to save settings'); }
+    setSaving(false);
+  };
+
+  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center gap-4 mb-6"><Link to="/admin" className="text-muted-foreground hover:text-gold"><ChevronLeft className="h-5 w-5" /></Link><h1 className="text-2xl font-bold text-navy">Store Settings</h1></div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader><CardTitle>Payment Settings</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div><Label className="text-base">Online Payment (Stripe)</Label><p className="text-sm text-muted-foreground">Enable credit/debit card payments</p></div>
+              <Switch checked={settings.payment_enabled} onCheckedChange={(v) => setSettings({ ...settings, payment_enabled: v })} />
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between">
+              <div><Label className="text-base">Cash on Delivery</Label><p className="text-sm text-muted-foreground">Allow COD payments</p></div>
+              <Switch checked={settings.cod_enabled} onCheckedChange={(v) => setSettings({ ...settings, cod_enabled: v })} />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Tax & Shipping</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2"><Label>VAT Percentage (%)</Label><Input type="number" step="0.1" value={settings.vat_percentage || ''} onChange={(e) => setSettings({ ...settings, vat_percentage: parseFloat(e.target.value) })} /></div>
+            <div className="space-y-2"><Label>Flat Shipping Rate (AED)</Label><Input type="number" step="0.01" value={settings.flat_shipping_rate || ''} onChange={(e) => setSettings({ ...settings, flat_shipping_rate: parseFloat(e.target.value) })} /></div>
+            <div className="space-y-2"><Label>Free Shipping Threshold (AED)</Label><Input type="number" step="0.01" value={settings.free_shipping_threshold || ''} onChange={(e) => setSettings({ ...settings, free_shipping_threshold: parseFloat(e.target.value) })} /></div>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle>Company Information</CardTitle></CardHeader>
+          <CardContent className="grid md:grid-cols-2 gap-4">
+            <div className="space-y-2"><Label>Company Name</Label><Input value={settings.company_name || ''} onChange={(e) => setSettings({ ...settings, company_name: e.target.value })} /></div>
+            <div className="space-y-2"><Label>TRN (Tax Registration Number)</Label><Input value={settings.company_trn || ''} onChange={(e) => setSettings({ ...settings, company_trn: e.target.value })} /></div>
+            <div className="space-y-2"><Label>Phone</Label><Input value={settings.company_phone || ''} onChange={(e) => setSettings({ ...settings, company_phone: e.target.value })} /></div>
+            <div className="space-y-2"><Label>Email</Label><Input value={settings.company_email || ''} onChange={(e) => setSettings({ ...settings, company_email: e.target.value })} /></div>
+            <div className="space-y-2"><Label>WhatsApp Number</Label><Input value={settings.whatsapp_number || ''} onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })} /></div>
+            <div className="space-y-2 md:col-span-2"><Label>Address</Label><Textarea value={settings.company_address || ''} onChange={(e) => setSettings({ ...settings, company_address: e.target.value })} /></div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-6 flex justify-end"><Button onClick={handleSave} disabled={saving} className="bg-gold text-navy-dark">{saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}Save Settings</Button></div>
+    </div>
+  );
+};
