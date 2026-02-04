@@ -1,0 +1,78 @@
+.float {
+  position: fixed;
+  user-select: none;
+  pointer-events: none;
+  font-size: 24px;
+  opacity: 0.8;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  z-index: -1;
+}
+
+/* Stars */
+.star {
+  color: #f0c;
+  animation-name: floatUpDown;
+  animation-duration: 6s;
+}
+
+.star-1 { top: 10vh; left: 15vw; animation-delay: 0s; }
+.star-2 { top: 20vh; left: 40vw; animation-delay: 1.5s; }
+.star-3 { top: 30vh; left: 70vw; animation-delay: 3s; }
+.star-4 { top: 50vh; left: 25vw; animation-delay: 4.5s; }
+.star-5 { top: 60vh; left: 55vw; animation-delay: 6s; }
+.star-6 { top: 80vh; left: 80vw; animation-delay: 7.5s; }
+
+/* Balloons */
+.balloon {
+  font-size: 28px;
+  animation-name: floatSlowUpDown;
+  animation-duration: 10s;
+  color: #ff4d4d;
+}
+
+.balloon-1 { top: 70vh; left: 10vw; animation-delay: 0s; }
+.balloon-2 { top: 80vh; left: 35vw; animation-delay: 3s; }
+.balloon-3 { top: 90vh; left: 60vw; animation-delay: 6s; }
+
+/* Clouds */
+.cloud {
+  font-size: 32px;
+  color: #ccc;
+  animation-name: floatSlowSideToSide;
+  animation-duration: 12s;
+}
+
+.cloud-1 { top: 15vh; left: 5vw; animation-delay: 0s; }
+.cloud-2 { top: 40vh; left: 85vw; animation-delay: 6s; }
+
+/* Hearts */
+.heart {
+  font-size: 26px;
+  color: #ff69b4;
+  animation-name: floatUpDown;
+  animation-duration: 8s;
+}
+
+.heart-1 { top: 25vh; left: 20vw; animation-delay: 0s; }
+.heart-2 { top: 45vh; left: 75vw; animation-delay: 4s; }
+
+/* Animations */
+@keyframes floatUpDown {
+  0% { transform: translateY(0) translateX(0) rotate(0deg); }
+  50% { transform: translateY(-20px) translateX(5px) rotate(10deg); }
+  100% { transform: translateY(0) translateX(0) rotate(0deg); }
+}
+
+@keyframes floatSlowUpDown {
+  0% { transform: translateY(0) translateX(0) rotate(0deg); }
+  50% { transform: translateY(-30px) translateX(-5px) rotate(-10deg); }
+  100% { transform: translateY(0) translateX(0) rotate(0deg); }
+}
+
+@keyframes floatSlowSideToSide {
+  0% { transform: translateX(0) translateY(0); }
+  50% { transform: translateX(20px) translateY(5px); }
+  100% { transform: translateX(0) translateY(0); }
+}

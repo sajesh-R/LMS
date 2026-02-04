@@ -1,0 +1,255 @@
+/* Scoped only to .memory-container so it won't leak to other pages */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&display=swap");
+
+$purple: #9b6dff;
+$pink: #f06292;
+$glow: rgba(240, 98, 146, 0.85);
+$accent: #ffd700;
+
+.memory-container {
+  max-width: 520px;
+  margin: 36px auto;
+  padding: 22px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 10px 40px rgba(107, 16, 140, 0.14), inset 0 2px 14px rgba(255,255,255,0.02);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  color: #fff;
+  position: relative;
+  overflow: visible;
+}
+
+/* Back button - subtle & thematic */
+.mc-back {
+  position: absolute;
+  left: 20px;
+  top: 18px;
+  background: transparent;
+  border: none;
+  color: $purple;
+  font-weight: 700;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  padding: 8px 10px;
+  border-radius: 10px;
+  transition: all 0.18s ease;
+  z-index: 10;
+
+  &:hover, &:focus {
+    transform: translateY(-2px);
+    color: darken($purple, 10%);
+    outline: none;
+  }
+}
+
+/* Header */
+.mc-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  margin-bottom: 10px;
+}
+
+.mc-title {
+  font-size: 2.1rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-shadow: 0 0 18px rgba($pink, 0.4);
+  background: linear-gradient(90deg, $pink, $purple);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mc-info {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.mc-moves {
+  font-weight: 700;
+  color: $pink;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-reset {
+  background: linear-gradient(90deg, $pink, $purple);
+  border: none;
+  padding: 8px 14px;
+  border-radius: 14px;
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba($glow, 0.16);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover, &:focus {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 36px rgba($glow, 0.28);
+    outline: none;
+  }
+}
+
+/* Board grid */
+.mc-board {
+  display: grid;
+  grid-template-columns: repeat(4, 86px);
+  gap: 14px;
+  justify-content: center;
+  padding: 12px 8px 20px;
+  margin-bottom: 6px;
+
+  @media (max-width: 420px) {
+    grid-template-columns: repeat(4, 64px);
+    gap: 10px;
+  }
+}
+
+/* Card */
+.mc-card {
+  width: 86px;
+  height: 86px;
+  perspective: 900px;
+  border-radius: 14px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+/* inner wrapper that flips */
+.mc-card-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  transform-style: preserve-3d;
+  transition: transform 0.56s cubic-bezier(.2,.9,.3,1);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25), inset 0 2px 10px rgba(255,255,255,0.02);
+  border: 2px solid rgba(255,255,255,0.04);
+}
+
+/* When parent has class flipped rotate inner */
+.mc-card.flipped .mc-card-inner {
+  transform: rotateY(180deg);
+}
+
+/* faces */
+.mc-card-front,
+.mc-card-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  border-radius: 14px;
+  user-select: none;
+}
+
+/* front - hidden face */
+.mc-card-front {
+  background: linear-gradient(180deg, rgba(240,98,146,0.9), rgba(155,109,255,0.9));
+  color: white;
+  font-size: 1.9rem;
+  transform: rotateY(0deg);
+  box-shadow: 0 6px 18px rgba(240,98,146,0.14);
+}
+
+/* back - emoji face */
+.mc-card-back {
+  background: white;
+  color: $pink;
+  transform: rotateY(180deg);
+  font-size: 2.6rem;
+  box-shadow: 0 8px 36px rgba(200, 80, 150, 0.12), inset 0 0 18px rgba(255,255,255,0.85);
+}
+
+/* small emoji sizing for smaller screens */
+@media (max-width: 420px) {
+  .mc-card-back { font-size: 2rem; }
+  .mc-card-front { font-size: 1.3rem; }
+}
+
+/* matched tile highlight */
+.mc-card.matched .mc-card-back {
+  transform: rotateY(180deg) scale(1.05);
+  box-shadow: 0 12px 40px rgba($pink, 0.28), 0 0 80px rgba($purple, 0.06);
+}
+
+/* subtle hovering for interactive cards */
+.mc-card:not(.flipped):hover .mc-card-inner,
+.mc-card:not(.flipped):focus .mc-card-inner {
+  transform: translateY(-6px);
+  transition: transform 0.18s ease;
+}
+
+/* congrats overlay */
+.mc-congrats {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -45%);
+  z-index: 40;
+  pointer-events: none;
+}
+
+.mc-congrats-card {
+  pointer-events: auto;
+  min-width: 260px;
+  max-width: 420px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.95));
+  border-radius: 16px;
+  padding: 18px 20px;
+  text-align: center;
+  color: #222;
+  box-shadow: 0 12px 40px rgba(98, 30, 160, 0.12);
+  transform-origin: center;
+  animation: popIn 400ms ease both;
+}
+
+@keyframes popIn {
+  from { transform: translate(-50%, -55%) scale(0.9); opacity: 0; }
+  to   { transform: translate(-50%, -45%) scale(1); opacity: 1; }
+}
+
+.mc-congrats-card h2 { margin: 6px 0 6px; font-size: 1.4rem; font-weight: 900; }
+.mc-congrats-card p { margin: 0 0 12px; font-weight: 700; color: $purple; }
+
+.mc-congrats-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.mc-cta {
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: none;
+  font-weight: 800;
+  cursor: pointer;
+  background: linear-gradient(90deg, $pink, $purple);
+  color: white;
+  box-shadow: 0 8px 26px rgba($glow, 0.16);
+}
+
+.mc-cta.alt {
+  background: transparent;
+  border: 2px solid rgba(0,0,0,0.06);
+  color: $purple;
+}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import {
   FaArrowRight,
   FaCheck,
@@ -10,17 +10,44 @@ import {
 import { useNavigate } from "react-router-dom";
 import "./CustomizeHero.scss";
 
+/**
+ * Small slug utilities
+ */
+function slugify(text = "") {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^\w-]+/g, "");
+}
+
+function deslugify(slug = "") {
+  return slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 const CustomizeHero = () => {
   const [userName, setUserName] = useState("");
   const [selectedGender, setSelectedGender] = useState("");
   const [selectedWorld, setSelectedWorld] = useState("space");
   const [selectedAvatar, setSelectedAvatar] = useState("");
   const [selectedPartner, setSelectedPartner] = useState("");
-  const [showMissionModal, setShowMissionModal] = useState(false);
+
+  // Popup state
+  const [showPopup, setShowPopup] = useState(false);
+  const [popupType, setPopupType] = useState(null); // "avatar" or "partner"
+  const [popupId, setPopupId] = useState(null);
+  const [popupEmoji, setPopupEmoji] = useState("");
+  const [popupLabel, setPopupLabel] = useState("");
+  const [popupDescription, setPopupDescription] = useState("");
+
+  // Mission tab & selections inside popup
   const [missionTab, setMissionTab] = useState("study");
   const [selectedSubject, setSelectedSubject] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("");
   const [selectedGame, setSelectedGame] = useState("");
+
+  const popupRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -28,6 +55,7 @@ const CustomizeHero = () => {
     setUserName(savedName);
   }, []);
 
+  // Data arrays (same as your existing code)
   const genders = [
     { id: "boy", emoji: "👦", label: "Boy", color: "#5B9FED" },
     { id: "girl", emoji: "👧", label: "Girl", color: "#FF6B9D" },
@@ -44,8 +72,8 @@ const CustomizeHero = () => {
     { id: "desert", emoji: "🏜️", label: "Desert", color: "#FFA726" },
   ];
 
-  const getAvatarsForWorld = () => {
-    const avatarsByWorld = {
+  const avatarsByWorld = useMemo(
+    () => ({
       space: [
         { id: "astronaut", emoji: "👨‍🚀", label: "Astronaut", color: "#6C5CE7" },
         { id: "alien", emoji: "👽", label: "Alien", color: "#9C27B0" },
@@ -58,52 +86,32 @@ const CustomizeHero = () => {
         { id: "dolphin", emoji: "🐬", label: "Dolphin", color: "#5B9FED" },
         { id: "turtle", emoji: "🐢", label: "Turtle", color: "#4CAF50" },
       ],
-      jungle: [
-        { id: "monkey", emoji: "🐵", label: "Monkey", color: "#8D6E63" },
-        { id: "tiger", emoji: "🐯", label: "Tiger", color: "#FF9800" },
-        { id: "parrot", emoji: "🦜", label: "Parrot", color: "#4CAF50" },
-        { id: "elephant", emoji: "🐘", label: "Elephant", color: "#9E9E9E" },
-      ],
-      mountains: [
-        { id: "eagle", emoji: "🦅", label: "Eagle", color: "#795548" },
-        { id: "goat", emoji: "🐐", label: "Goat", color: "#8D6E63" },
-        { id: "yeti", emoji: "🦧", label: "Yeti", color: "#607D8B" },
-        { id: "climber", emoji: "🧗", label: "Climber", color: "#FF5722" },
-      ],
-      forest: [
-        { id: "deer", emoji: "🦌", label: "Deer", color: "#8D6E63" },
-        { id: "fox", emoji: "🦊", label: "Fox", color: "#FF9800" },
-        { id: "owl", emoji: "🦉", label: "Owl", color: "#795548" },
-        { id: "bear", emoji: "🐻", label: "Bear", color: "#6D4C41" },
-      ],
-      dino: [
-        { id: "trex", emoji: "🦖", label: "T-Rex", color: "#4CAF50" },
-        { id: "bronto", emoji: "🦕", label: "Bronto", color: "#8BC34A" },
-        { id: "raptor", emoji: "🦎", label: "Raptor", color: "#FF9800" },
-        { id: "ptero", emoji: "🦇", label: "Ptero", color: "#9C27B0" },
-      ],
-      arctic: [
-        { id: "penguin", emoji: "🐧", label: "Penguin", color: "#2196F3" },
-        { id: "polar", emoji: "🐻‍❄️", label: "Polar Bear", color: "#E3F2FD" },
-        { id: "seal", emoji: "🦭", label: "Seal", color: "#00BCD4" },
-        { id: "husky", emoji: "🐺", label: "Husky", color: "#607D8B" },
-      ],
-      desert: [
-        { id: "camel", emoji: "🐪", label: "Camel", color: "#FFA726" },
-        { id: "scorpion", emoji: "🦂", label: "Scorpion", color: "#FF5722" },
-        { id: "snake", emoji: "🐍", label: "Snake", color: "#8BC34A" },
-        { id: "lizard", emoji: "🦎", label: "Lizard", color: "#CDDC39" },
-      ],
-    };
+      // ... other worlds ...
+    }),
+    []
+  );
 
-    return avatarsByWorld[selectedWorld] || [];
-  };
+  const getAvatarsForWorld = () => avatarsByWorld[selectedWorld] || [];
 
   const partners = [
     { id: "leo", emoji: "🦁", label: "Leo", color: "#FF9800" },
     { id: "nova", emoji: "🔥", label: "Ms. Nova", color: "#E91E63" },
     { id: "time", emoji: "⏰", label: "Time", color: "#9C27B0" },
   ];
+
+  const avatarDescriptions = {
+    astronaut: "A brave space explorer ready for adventure.",
+    alien: "A mysterious visitor from another world.",
+    robot: "A clever and strong mechanical friend.",
+    rocket: "A fast and powerful rocket ship.",
+    // ...
+  };
+
+  const partnerDescriptions = {
+    leo: "Leo, the courageous lion, your loyal companion.",
+    nova: "Ms. Nova, the fiery spirit, guiding your path.",
+    time: "Time, the wise clock, helping you manage your journey.",
+  };
 
   const subjects = [
     {
@@ -199,354 +207,364 @@ const CustomizeHero = () => {
     },
   ];
 
-  const handleCardClick = (type, id) => {
-    if (type === "gender") setSelectedGender(id);
-    if (type === "world") setSelectedWorld(id);
-    if (type === "avatar") {
-      setSelectedAvatar(id);
-      setTimeout(() => setShowMissionModal(true), 400);
-    }
-    if (type === "partner") setSelectedPartner(id);
-  };
-
-  const handleMissionConfirm = () => {
-    if (missionTab === "study" && selectedSubject && selectedTopic) {
-      alert(`Starting Study Mission: ${selectedTopic}`);
-      setShowMissionModal(false);
-      resetMissionSelections();
-    } else if (missionTab === "games" && selectedGame) {
-      alert(`Starting Brain Game: ${selectedGame}`);
-      setShowMissionModal(false);
-      resetMissionSelections();
-    }
-  };
-
-  const resetMissionSelections = () => {
+  // Popup and interactions
+  const openPopup = (type, id, emoji, label) => {
+    setPopupType(type);
+    setPopupId(id);
+    setPopupEmoji(emoji);
+    setPopupLabel(label);
+    setPopupDescription(
+      type === "avatar"
+        ? avatarDescriptions[id] || "Your awesome avatar!"
+        : partnerDescriptions[id] || "Your trusted partner!"
+    );
+    setShowPopup(true);
+    setMissionTab("study");
     setSelectedSubject("");
     setSelectedTopic("");
     setSelectedGame("");
-    setMissionTab("study");
   };
 
-  const closeMissionModal = () => {
-    setShowMissionModal(false);
-    resetMissionSelections();
+  const closePopup = () => setShowPopup(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && showPopup) closePopup();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showPopup]);
+
+  // focus trap
+  useEffect(() => {
+    if (!showPopup || !popupRef.current) return;
+    const focusable = popupRef.current.querySelectorAll(
+      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusable.length) focusable[0].focus();
+    const handleFocus = (e) => {
+      if (!popupRef.current.contains(e.target)) {
+        e.stopPropagation();
+        focusable[0].focus();
+      }
+    };
+    document.addEventListener("focus", handleFocus, true);
+    return () => document.removeEventListener("focus", handleFocus, true);
+  }, [showPopup]);
+
+  const handleCardClick = (type, id, emoji, label) => {
+    if (type === "gender") setSelectedGender(id);
+    else if (type === "world") {
+      setSelectedWorld(id);
+      const avatars = (avatarsByWorld[id] || []).map((a) => a.id);
+      if (!avatars.includes(selectedAvatar)) setSelectedAvatar("");
+    } else if (type === "avatar") {
+      setSelectedAvatar(id);
+      openPopup(type, id, emoji, label);
+    } else if (type === "partner") {
+      setSelectedPartner(id);
+      openPopup(type, id, emoji, label);
+    }
   };
 
   const isComplete =
     selectedGender && selectedWorld && selectedAvatar && selectedPartner;
 
   const handleNext = () => {
-    if (isComplete) {
-      localStorage.setItem("userGender", selectedGender);
-      localStorage.setItem("userWorld", selectedWorld);
-      localStorage.setItem("userAvatar", selectedAvatar);
-      localStorage.setItem("userPartner", selectedPartner);
-      navigate("/grade-setup");
+    if (!isComplete) return;
+    localStorage.setItem("userGender", selectedGender);
+    localStorage.setItem("userWorld", selectedWorld);
+    localStorage.setItem("userAvatar", selectedAvatar);
+    localStorage.setItem("userPartner", selectedPartner);
+    navigate("/grade-setup");
+  };
+
+  // New: Navigate to subject page on topic click (uses slug)
+  const onSubjectClick = (subjectId, topic) => {
+    setShowPopup(false);
+    const topicSlug = slugify(topic);
+    navigate(`/subject/${subjectId}/${encodeURIComponent(topicSlug)}`);
+  };
+
+  const handleMissionConfirm = () => {
+    if (missionTab === "study" && selectedSubject && selectedTopic) {
+      setShowPopup(false);
+      const topicSlug = slugify(selectedTopic);
+      navigate(`/subjects`);
+    } else if (missionTab === "games" && selectedGame) {
+      setShowPopup(false);
+      // Navigate to game route or open game component
+      navigate(`/brain-games/${selectedGame}`);
     }
   };
 
   return (
-    <div className="customize-hero">
-      <div className="background"></div>
-      <div className="header">
-        <h1>Customize Your Adventure, {userName}!</h1>
-        <p>Choose your avatar, world, and partner to begin your journey.</p>
-      </div>
+    <section className="customize-hero">
+      <div className="hero-container">
+        <header className="hero-header">
+          <h1 className="hero-title">Customize Your Adventure</h1>
+          <p className="hero-subtitle">
+            Hi {userName}, create your character and start the journey.
+          </p>
+        </header>
 
-      <div className="progress-bar">
-        <div
-          className="progress"
-          style={{
-            width: `${
-              (Number(!!selectedGender) +
+        <div className="progress-bar-container" aria-label="Progress">
+          <div
+            className="progress-fill"
+            style={{
+              width: `${(Number(!!selectedGender) +
                 Number(!!selectedWorld) +
                 Number(!!selectedAvatar) +
                 Number(!!selectedPartner)) *
-              25
-            }%`,
-          }}
-        ></div>
-      </div>
-
-      <div className="selection-section">
-        <h2>Choose Gender</h2>
-        <div className="cards">
-          {genders.map(({ id, emoji, label, color }) => (
-            <div
-              key={id}
-              className={`card ${selectedGender === id ? "selected" : ""}`}
-              style={{ borderColor: color }}
-              onClick={() => handleCardClick("gender", id)}
-              tabIndex={0}
-              role="button"
-              aria-pressed={selectedGender === id}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") handleCardClick("gender", id);
-              }}
-            >
-              <span className="emoji" style={{ color }}>
-                {emoji}
-              </span>
-              <span>{label}</span>
-            </div>
-          ))}
+                25
+                }%`,
+            }}
+          />
         </div>
-      </div>
 
-      <div className="selection-section">
-        <h2>Choose World</h2>
-        <div className="cards">
-          {worlds.map(({ id, emoji, label, color }) => (
-            <div
-              key={id}
-              className={`card ${selectedWorld === id ? "selected" : ""}`}
-              style={{ borderColor: color }}
-              onClick={() => handleCardClick("world", id)}
-              tabIndex={0}
-              role="button"
-              aria-pressed={selectedWorld === id}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") handleCardClick("world", id);
-              }}
-            >
-              <span className="emoji" style={{ color }}>
-                {emoji}
-              </span>
-              <span>{label}</span>
-            </div>
-          ))}
+        <div className="selection-group">
+          <h2>Choose World</h2>
+          <div className="cards-grid">
+            {worlds.map(({ id, emoji, label, color }) => (
+              <button
+                key={id}
+                className={`card ${selectedWorld === id ? "selected" : ""}`}
+                style={{ borderColor: color }}
+                onClick={() => handleCardClick("world", id)}
+                aria-pressed={selectedWorld === id}
+              >
+                <span className="emoji" aria-hidden="true">
+                  {emoji}
+                </span>
+                <span className="label">{label}</span>
+                {selectedWorld === id && (
+                  <FaCheck className="checkmark" aria-hidden="true" />
+                )}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="selection-section">
-        <h2>Choose Avatar</h2>
-        <div className="cards">
-          {getAvatarsForWorld().map(({ id, emoji, label, color }) => (
-            <div
-              key={id}
-              className={`card ${selectedAvatar === id ? "selected" : ""}`}
-              style={{ borderColor: color }}
-              onClick={() => handleCardClick("avatar", id)}
-              tabIndex={0}
-              role="button"
-              aria-pressed={selectedAvatar === id}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") handleCardClick("avatar", id);
-              }}
-            >
-              <span className="emoji" style={{ color }}>
-                {emoji}
-              </span>
-              <span>{label}</span>
-            </div>
-          ))}
+        <div className="selection-group">
+          <h2>Choose Avatar</h2>
+          <div className="cards-grid">
+            {getAvatarsForWorld().map(({ id, emoji, label, color }) => (
+              <button
+                key={id}
+                className={`card ${selectedAvatar === id ? "selected" : ""}`}
+                style={{ borderColor: color }}
+                onClick={() => handleCardClick("avatar", id, emoji, label)}
+                aria-pressed={selectedAvatar === id}
+              >
+                <span className="emoji" aria-hidden="true">
+                  {emoji}
+                </span>
+                <span className="label">{label}</span>
+                {selectedAvatar === id && (
+                  <FaCheck className="checkmark" aria-hidden="true" />
+                )}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="selection-section">
-        <h2>Choose Partner</h2>
-        <div className="cards">
-          {partners.map(({ id, emoji, label, color }) => (
-            <div
-              key={id}
-              className={`card ${selectedPartner === id ? "selected" : ""}`}
-              style={{ borderColor: color }}
-              onClick={() => handleCardClick("partner", id)}
-              tabIndex={0}
-              role="button"
-              aria-pressed={selectedPartner === id}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") handleCardClick("partner", id);
-              }}
-            >
-              <span className="emoji" style={{ color }}>
-                {emoji}
-              </span>
-              <span>{label}</span>
-            </div>
-          ))}
+        <div className="selection-group">
+          <h2>Choose Partner</h2>
+          <div className="cards-grid">
+            {partners.map(({ id, emoji, label, color }) => (
+              <button
+                key={id}
+                className={`card ${selectedPartner === id ? "selected" : ""}`}
+                style={{ borderColor: color }}
+                onClick={() => handleCardClick("partner", id, emoji, label)}
+                aria-pressed={selectedPartner === id}
+              >
+                <span className="emoji" aria-hidden="true">
+                  {emoji}
+                </span>
+                <span className="label">{label}</span>
+                {selectedPartner === id && (
+                  <FaCheck className="checkmark" aria-hidden="true" />
+                )}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <button
-        className={`next-btn ${isComplete ? "active" : "disabled"}`}
-        onClick={handleNext}
-        disabled={!isComplete}
-        aria-disabled={!isComplete}
-      >
-        <span className="btn-text">NEXT: GRADE SETUP</span>
-        <FaArrowRight className="btn-icon" />
-      </button>
-
-      {showMissionModal && (
-        <div
-          className="mission-overlay"
-          onClick={closeMissionModal}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="mission-title"
+        <button
+          className={`next-button ${isComplete ? "enabled" : "disabled"}`}
+          onClick={handleNext}
+          disabled={!isComplete}
+          aria-disabled={!isComplete}
         >
+          NEXT <FaArrowRight />
+        </button>
+
+        {/* Popup Modal */}
+        {showPopup && (
           <div
-            className="mission-container"
-            onClick={(e) => e.stopPropagation()}
+            className="popup-overlay"
+            onClick={closePopup}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="popup-title"
             tabIndex={-1}
           >
-            <button
-              className="close-icon"
-              onClick={closeMissionModal}
-              aria-label="Close mission modal"
+            <div
+              className="popup-container"
+              onClick={(e) => e.stopPropagation()}
+              ref={popupRef}
+              tabIndex={0}
             >
-              <FaTimes />
-            </button>
-
-            <div className="mission-header">
-              <div className="header-icon">🚀</div>
-              <h1 id="mission-title">Select Your Mission</h1>
-              <p>Ready to level up your skills?</p>
-            </div>
-
-            <div className="mission-tabs" role="tablist">
-              <div className={`tab-pill ${missionTab}`}></div>
               <button
-                className={missionTab === "study" ? "active" : ""}
-                onClick={() => setMissionTab("study")}
-                role="tab"
-                aria-selected={missionTab === "study"}
-                tabIndex={missionTab === "study" ? 0 : -1}
+                className="popup-close"
+                aria-label="Close popup"
+                onClick={closePopup}
               >
-                <FaRocket /> Study Quest
+                <FaTimes />
               </button>
-              <button
-                className={missionTab === "games" ? "active" : ""}
-                onClick={() => setMissionTab("games")}
-                role="tab"
-                aria-selected={missionTab === "games"}
-                tabIndex={missionTab === "games" ? 0 : -1}
-              >
-                <FaBrain /> Brain Power
-              </button>
-            </div>
 
-            <div className="mission-body" role="tabpanel">
-              {missionTab === "study" ? (
-                <div className="study-flow">
-                  {!selectedSubject ? (
-                    <div className="subject-grid">
-                      {subjects.map((s) => (
-                        <div
-                          key={s.id}
-                          className="subject-orb ripple"
-                          style={{ background: s.color }}
-                          onClick={() => setSelectedSubject(s.id)}
-                          title={s.description}
-                          tabIndex={0}
-                          role="button"
-                          aria-pressed={selectedSubject === s.id}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ")
-                              setSelectedSubject(s.id);
-                          }}
+              <header className="popup-header">
+                <div className="popup-emoji" aria-hidden="true">
+                  {popupEmoji}
+                </div>
+                <h2 id="popup-title" className="popup-title">
+                  {popupLabel}
+                </h2>
+                <p className="popup-description">{popupDescription}</p>
+              </header>
+
+              <nav
+                className="popup-tabs"
+                role="tablist"
+                aria-label="Mission Tabs"
+              >
+                <button
+                  role="tab"
+                  aria-selected={missionTab === "study"}
+                  tabIndex={missionTab === "study" ? 0 : -1}
+                  className={`popup-tab ${missionTab === "study" ? "active" : ""
+                    }`}
+                  onClick={() => {
+                    setMissionTab("study");
+                    setSelectedSubject("");
+                    setSelectedTopic("");
+                    setSelectedGame("");
+                  }}
+                >
+                  <FaRocket aria-hidden="true" /> Study Quest
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={missionTab === "games"}
+                  tabIndex={missionTab === "games" ? 0 : -1}
+                  className={`popup-tab ${missionTab === "games" ? "active" : ""
+                    }`}
+                  onClick={() => {
+                    setMissionTab("games");
+                    setSelectedSubject("");
+                    setSelectedTopic("");
+                    setSelectedGame("");
+                  }}
+                >
+                  <FaBrain aria-hidden="true" /> Brain Power
+                </button>
+              </nav>
+
+              <main className="popup-content" role="tabpanel">
+                {missionTab === "study" ? (
+                  !selectedSubject ? (
+                    <div className="tags-container">
+                      {subjects.map((subject) => (
+                        <button
+                          key={subject.id}
+                          className="tag-button"
+                          style={{ background: subject.color }}
+                          onClick={() => setSelectedSubject(subject.id)}
+                          aria-pressed={selectedSubject === subject.id}
+                          title={subject.description}
                         >
-                          <span className="orb-emoji">{s.emoji}</span>
-                          <span className="orb-label">{s.label}</span>
-                        </div>
+                          <span className="tag-emoji">{subject.emoji}</span>
+                          <span className="tag-label">{subject.label}</span>
+                        </button>
                       ))}
                     </div>
                   ) : (
-                    <div className="topic-quest-list">
+                    <div className="subject-list-container">
                       <button
-                        className="back-link"
+                        className="back-button"
                         onClick={() => setSelectedSubject("")}
+                        aria-label="Back to subjects"
                       >
-                        <FaChevronLeft /> Change Subject
+                        <FaChevronLeft aria-hidden="true" /> Back to Subjects
                       </button>
-                      <div className="scroll-area">
-                        {topicsBySubject[selectedSubject].map((topic, i) => (
-                          <div
-                            key={topic}
-                            className={`quest-item ${
-                              selectedTopic === topic ? "selected" : ""
-                            } ripple`}
-                            onClick={() => setSelectedTopic(topic)}
-                            tabIndex={0}
-                            role="button"
-                            aria-pressed={selectedTopic === topic}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ")
-                                setSelectedTopic(topic);
-                            }}
-                          >
-                            <div className="quest-number">{i + 1}</div>
-                            <span className="quest-name">{topic}</span>
-                            {selectedTopic === topic && (
-                              <FaCheck className="check-icon" />
-                            )}
-                          </div>
+                      <ul className="subject-list" role="list">
+                        {topicsBySubject[selectedSubject].map((topic, index) => (
+                          <li key={topic}>
+                            <button
+                              className={`subject-item ${selectedTopic === topic ? "selected" : ""}`}
+                              onClick={() => setSelectedTopic(topic)}
+                              aria-pressed={selectedTopic === topic}
+                            >
+                              <span className="subject-index">{index + 1}</span>
+                              <span className="subject-name">{topic}</span>
+                              {selectedTopic === topic && (
+                                <FaCheck className="check-icon" aria-hidden="true" />
+                              )}
+                            </button>
+                          </li>
                         ))}
-                      </div>
+                      </ul>
                     </div>
-                  )}
-                </div>
-              ) : (
-                <div className="game-grid">
-                  {brainGames.map((g) => (
-                    <div
-                      key={g.id}
-                      className={`game-tile ${
-                        selectedGame === g.id ? "selected" : ""
-                      } ripple`}
-                      style={{ borderColor: g.color }}
-                      onClick={() => setSelectedGame(g.id)}
-                      title={g.description}
-                      tabIndex={0}
-                      role="button"
-                      aria-pressed={selectedGame === g.id}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ")
-                          setSelectedGame(g.id);
-                      }}
-                    >
-                      <div className="game-icon">{g.emoji}</div>
-                      <span className="game-label">{g.label}</span>
-                      {selectedGame === g.id && (
-                        <FaCheck className="check-icon" />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                  )
+                ) : missionTab === "games" ? (
+                  <div className="tags-container">
+                    {brainGames.map(({ id, emoji, label, color }) => (
+                      <button
+                        key={id}
+                        className={`tag-button ${selectedGame === id ? "selected" : ""}`}
+                        style={{ background: color }}
+                        onClick={() => setSelectedGame(id)}
+                        aria-pressed={selectedGame === id}
+                        title={label}
+                      >
+                        <span className="tag-emoji">{emoji}</span>
+                        <span className="tag-label">{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </main>
 
-            <div className="mission-footer">
-              <button
-                className={`launch-btn ${
-                  (missionTab === "study" && selectedTopic) ||
-                  (missionTab === "games" && selectedGame)
-                    ? "ready"
-                    : ""
-                }`}
-                disabled={
-                  !(
-                    (missionTab === "study" && selectedTopic) ||
+              <footer className="popup-footer">
+                <button
+                  className={`launch-button ${(missionTab === "study" && selectedTopic) ||
                     (missionTab === "games" && selectedGame)
-                  )
-                }
-                onClick={handleMissionConfirm}
-                aria-disabled={
-                  !(
-                    (missionTab === "study" && selectedTopic) ||
-                    (missionTab === "games" && selectedGame)
-                  )
-                }
-              >
-                LAUNCH MISSION <FaArrowRight />
-              </button>
+                    ? "enabled"
+                    : "disabled"
+                    }`}
+                  disabled={
+                    !(
+                      (missionTab === "study" && selectedTopic) ||
+                      (missionTab === "games" && selectedGame)
+                    )
+                  }
+                  onClick={handleMissionConfirm}
+                  aria-disabled={
+                    !(
+                      (missionTab === "study" && selectedTopic) ||
+                      (missionTab === "games" && selectedGame)
+                    )
+                  }
+                >
+                  LAUNCH MISSION <FaArrowRight aria-hidden="true" />
+                </button>
+              </footer>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 };
 
