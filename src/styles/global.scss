@@ -1,0 +1,81 @@
+@import './variables';
+@import './mixins';
+@import './animations';
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  background: linear-gradient(135deg, #e0f2fe 0%, #ddd6fe 100%);
+  color: $text-dark;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+// Utility Classes
+.fade-in {
+  animation: fadeIn 0.6s ease forwards;
+}
+
+.fade-in-scale {
+  animation: fadeInScale 0.6s ease forwards;
+}
+
+.bounce {
+  animation: bounce 2s ease-in-out infinite;
+}
+
+.float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.wiggle {
+  animation: wiggle 1s ease-in-out;
+}
+
+// Delay Classes
+@for $i from 1 through 10 {
+  .delay-#{$i} {
+    animation-delay: #{$i * 0.1}s;
+    opacity: 0;
+  }
+}
+
+// Text Utilities
+.text-center {
+  text-align: center;
+}
+
+.text-bold {
+  font-weight: $font-bold;
+}
+
+.text-semibold {
+  font-weight: $font-semibold;
+}
+
+// Container
+.container {
+  max-width: $breakpoint-wide;
+  margin: 0 auto;
+  padding: 0 $spacing-lg;
+
+  @include tablet {
+    padding: 0 $spacing-md;
+  }
+}

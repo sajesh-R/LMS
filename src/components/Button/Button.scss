@@ -1,0 +1,100 @@
+@import '../../styles/variables';
+@import '../../styles/mixins';
+
+.btn {
+  border: none;
+  border-radius: $radius-xl;
+  font-weight: $font-bold;
+  cursor: pointer;
+  transition: all $transition-normal;
+  box-shadow: $shadow-lg;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-sm;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  position: relative;
+  overflow: hidden;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: $radius-full;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+  }
+  
+  &:hover::before {
+    width: 300px;
+    height: 300px;
+  }
+  
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: $shadow-xl;
+  }
+  
+  &:active {
+    transform: translateY(-1px);
+  }
+  
+  &--primary {
+    background: linear-gradient(135deg, $primary-green, #15803d);
+    color: $bg-white;
+    
+    &:hover {
+      background: linear-gradient(135deg, #15803d, $primary-green);
+    }
+  }
+  
+  &--secondary {
+    background: linear-gradient(135deg, $primary-purple, #6d28d9);
+    color: $bg-white;
+    
+    &:hover {
+      background: linear-gradient(135deg, #6d28d9, $primary-purple);
+    }
+  }
+  
+  &--large {
+    padding: $spacing-lg $spacing-3xl;
+    font-size: $font-lg;
+    
+    @include mobile {
+      padding: $spacing-md $spacing-xl;
+      font-size: $font-md;
+    }
+  }
+  
+  &--medium {
+    padding: $spacing-md $spacing-xl;
+    font-size: $font-md;
+    
+    @include mobile {
+      padding: $spacing-sm $spacing-lg;
+      font-size: $font-sm;
+    }
+  }
+}
+
+.btn__text {
+  position: relative;
+  z-index: 1;
+}
+
+.btn__icon {
+  position: relative;
+  z-index: 1;
+  font-size: $font-lg;
+  animation: wiggle 1s ease-in-out infinite;
+  
+  @include mobile {
+    font-size: $font-md;
+  }
+}

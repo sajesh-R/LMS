@@ -1,0 +1,122 @@
+@import '../../styles/variables';
+@import '../../styles/mixins';
+
+.input-wrapper {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto $spacing-xl;
+  
+  @include mobile {
+    max-width: 100%;
+    margin-bottom: $spacing-lg;
+  }
+}
+
+.input-container {
+  background: $bg-white;
+  border-radius: $radius-xl;
+  padding: $spacing-lg $spacing-xl;
+  box-shadow: $shadow-lg;
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  transition: all $transition-normal;
+  
+  &:hover {
+    box-shadow: $shadow-xl;
+    transform: translateY(-2px);
+  }
+  
+  &:focus-within {
+    box-shadow: 0 0 0 4px rgba($primary-teal, 0.2);
+  }
+  
+  @include mobile {
+    padding: $spacing-md $spacing-lg;
+    gap: $spacing-sm;
+  }
+}
+
+.input-icon {
+  font-size: $font-2xl;
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, $primary-teal, #0d9488);
+  border-radius: $radius-full;
+  @include flex-center;
+  flex-shrink: 0;
+  box-shadow: $shadow-md;
+  
+  @include mobile {
+    width: 40px;
+    height: 40px;
+    font-size: $font-xl;
+  }
+}
+
+.input-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input-field {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: $font-lg;
+  font-weight: $font-semibold;
+  color: $text-dark;
+  width: 100%;
+  
+  &::placeholder {
+    color: $text-gray;
+  }
+  
+  @include mobile {
+    font-size: $font-md;
+  }
+}
+
+.input-hint {
+  font-size: $font-xs;
+  color: $text-gray;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.input-edit-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-full;
+  border: none;
+  background: rgba($primary-teal, 0.1);
+  color: $primary-teal;
+  @include flex-center;
+  cursor: pointer;
+  transition: all $transition-fast;
+  flex-shrink: 0;
+  
+  &:hover {
+    background: rgba($primary-teal, 0.2);
+    transform: scale(1.1);
+  }
+  
+  &:active {
+    transform: scale(0.95);
+  }
+  
+  svg {
+    font-size: $font-md;
+  }
+  
+  @include mobile {
+    width: 35px;
+    height: 35px;
+    
+    svg {
+      font-size: $font-sm;
+    }
+  }
+}
