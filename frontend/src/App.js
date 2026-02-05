@@ -681,6 +681,7 @@ function App() {
             <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
             <Route path="/checkout/cancel" element={<CartPage />} />
             <Route path="/order-confirmation/:id" element={<OrderConfirmationPage />} />
+            <Route path="/enquiry-confirmation/:id" element={<EnquiryConfirmationPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/contact" element={<ContactPage />} />
