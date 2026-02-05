@@ -147,14 +147,16 @@
 
 ## Prioritized Backlog
 
-### P0 (Critical - Next)
+### P0 (Critical - Completed)
+- ✅ Cart-to-enquiry flow when payments disabled
+- ✅ Fix checkout page error (missing imports)
+- ✅ Fix header icon hover visibility
+
+### P1 (High Priority - Next)
 - Configure SendGrid API key for email notifications
 - Configure Stripe live keys for production
-
-### P1 (High Priority)
 - Customer reviews and ratings system
 - Inventory alerts for low stock
-- Order tracking with status timeline
 
 ### P2 (Medium Priority)
 - User order history page
