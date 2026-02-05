@@ -114,7 +114,93 @@ export const AdminProducts = () => {
               </div>
               <div className="space-y-2"><Label>Stock *</Label><Input type="number" required value={formData.stock} onChange={(e) => setFormData({ ...formData, stock: e.target.value })} /></div>
               <div className="space-y-2"><Label>Brand</Label><Input value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} /></div>
-              <div className="space-y-2"><Label>Images (comma-separated URLs)</Label><Input value={formData.images} onChange={(e) => setFormData({ ...formData, images: e.target.value })} placeholder="https://..." /></div>
+              
+              {/* Image Upload Section */}
+              <div className="space-y-2 md:col-span-2">
+                <Label>Product Images</Label>
+                <div className="border-2 border-dashed rounded-lg p-4 space-y-4">
+                  {/* Image Upload Button */}
+                  <div className="flex items-center gap-4">
+                    <input
+                      type="file"
+                      id="image-upload"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={async (e) => {
+                        const files = e.target.files;
+                        if (!files || files.length === 0) return;
+                        
+                        const uploadFormData = new FormData();
+                        for (let i = 0; i < files.length; i++) {
+                          uploadFormData.append('files', files[i]);
+                        }
+                        
+                        try {
+                          const res = await axios.post(`${API}/upload/images`, uploadFormData, { 
+                            headers: { ...getAuthHeaders(), 'Content-Type': 'multipart/form-data' }
+                          });
+                          const existingImages = formData.images ? formData.images.split(',').filter(Boolean) : [];
+                          const newImages = [...existingImages, ...res.data.urls];
+                          setFormData({ ...formData, images: newImages.join(',') });
+                          toast.success(`${res.data.count} image(s) uploaded`);
+                        } catch (err) {
+                          toast.error('Failed to upload images');
+                        }
+                        e.target.value = '';
+                      }}
+                    />
+                    <Button 
+                      type="button" 
+                      variant="outline"
+                      onClick={() => document.getElementById('image-upload').click()}
+                    >
+                      <ImageIcon className="h-4 w-4 mr-2" /> Upload Images
+                    </Button>
+                    <span className="text-sm text-muted-foreground">or</span>
+                    <Input 
+                      placeholder="Paste image URL and press Enter" 
+                      className="flex-1"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const url = e.target.value.trim();
+                          if (url) {
+                            const existingImages = formData.images ? formData.images.split(',').filter(Boolean) : [];
+                            setFormData({ ...formData, images: [...existingImages, url].join(',') });
+                            e.target.value = '';
+                          }
+                        }
+                      }}
+                    />
+                  </div>
+                  
+                  {/* Preview uploaded images */}
+                  {formData.images && (
+                    <div className="flex flex-wrap gap-3">
+                      {formData.images.split(',').filter(Boolean).map((img, idx) => (
+                        <div key={idx} className="relative group">
+                          <div className="w-20 h-20 rounded-lg overflow-hidden border bg-gray-50">
+                            <img src={img.startsWith('/api') ? `${window.location.origin}${img}` : img} alt={`Product ${idx + 1}`} className="w-full h-full object-cover" />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const images = formData.images.split(',').filter(Boolean);
+                              images.splice(idx, 1);
+                              setFormData({ ...formData, images: images.join(',') });
+                            }}
+                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+              
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2"><Switch checked={formData.is_active} onCheckedChange={(v) => setFormData({ ...formData, is_active: v })} /><Label>Active</Label></div>
                 <div className="flex items-center gap-2"><Switch checked={formData.is_featured} onCheckedChange={(v) => setFormData({ ...formData, is_featured: v })} /><Label>Featured</Label></div>
