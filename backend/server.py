@@ -811,6 +811,170 @@ async def update_enquiry_status(enquiry_id: str, status: str, admin: dict = Depe
         raise HTTPException(status_code=404, detail="Enquiry not found")
     return {"message": "Enquiry updated"}
 
+# ==================== CART ENQUIRY (Checkout as Enquiry) ====================
+
+class CartEnquiryItem(BaseModel):
+    product_id: str
+    product_name: Optional[str] = None
+    product_sku: Optional[str] = None
+    quantity: int
+    unit_price: Optional[float] = None
+    total_price: Optional[float] = None
+
+class CartEnquiryCustomer(BaseModel):
+    name: str
+    email: str
+    phone: str
+
+class CartEnquiryAddress(BaseModel):
+    address_line1: str
+    city: str
+    emirate: str
+
+class CartEnquiryRequest(BaseModel):
+    items: List[CartEnquiryItem]
+    customer: CartEnquiryCustomer
+    shipping_address: CartEnquiryAddress
+    subtotal: float
+    vat: float
+    shipping: float
+    total: float
+    notes: Optional[str] = None
+
+@api_router.post("/cart-enquiry")
+async def submit_cart_enquiry(enquiry: CartEnquiryRequest, user: dict = Depends(get_current_user), session_id: Optional[str] = None):
+    """Submit entire cart as an enquiry when payment is disabled"""
+    settings = await get_settings()
+    
+    # Create cart enquiry record
+    enquiry_id = str(uuid.uuid4())
+    enquiry_number = f"ENQ-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:8].upper()}"
+    
+    enquiry_doc = {
+        "id": enquiry_id,
+        "enquiry_number": enquiry_number,
+        "type": "cart_enquiry",
+        "user_id": user["id"] if user else None,
+        "items": [item.model_dump() for item in enquiry.items],
+        "customer": enquiry.customer.model_dump(),
+        "shipping_address": enquiry.shipping_address.model_dump(),
+        "subtotal": enquiry.subtotal,
+        "vat": enquiry.vat,
+        "shipping": enquiry.shipping,
+        "total": enquiry.total,
+        "notes": enquiry.notes,
+        "status": "new",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.cart_enquiries.insert_one(enquiry_doc)
+    
+    # Clear the user's cart after submitting enquiry
+    query = {"user_id": user["id"]} if user else {"session_id": session_id}
+    if query.get("user_id") or query.get("session_id"):
+        await db.carts.delete_one(query)
+    
+    # Send email to admin
+    admin_email = settings.get("admin_notification_email") or ADMIN_EMAIL
+    if SENDGRID_API_KEY and admin_email:
+        try:
+            items_html = ""
+            for item in enquiry.items:
+                items_html += f"""
+                <tr>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee;">{item.product_name or 'Product'}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">{item.quantity}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">AED {item.unit_price or 0:.2f}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">AED {item.total_price or 0:.2f}</td>
+                </tr>
+                """
+            
+            html_content = f"""
+            <html>
+            <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <div style="background: linear-gradient(135deg, #1e3a5f 0%, #2a4a70 100%); padding: 20px; text-align: center;">
+                    <h1 style="color: #d4af37; margin: 0;">New Cart Enquiry</h1>
+                    <p style="color: #fff; margin: 5px 0;">Enquiry #{enquiry_number}</p>
+                </div>
+                <div style="padding: 20px;">
+                    <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
+                        <strong style="color: #856404;">Action Required</strong>
+                        <p style="color: #856404; margin: 5px 0 0;">A customer has submitted a cart enquiry. Please contact them to complete the order and arrange payment.</p>
+                    </div>
+                    
+                    <h3 style="color: #1e3a5f; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Customer Details</h3>
+                    <table style="width: 100%; margin-bottom: 20px;">
+                        <tr><td><strong>Name:</strong></td><td>{enquiry.customer.name}</td></tr>
+                        <tr><td><strong>Email:</strong></td><td>{enquiry.customer.email}</td></tr>
+                        <tr><td><strong>Phone:</strong></td><td>{enquiry.customer.phone}</td></tr>
+                    </table>
+                    
+                    <h3 style="color: #1e3a5f; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Delivery Address</h3>
+                    <p>{enquiry.shipping_address.address_line1}<br>{enquiry.shipping_address.city}, {enquiry.shipping_address.emirate}</p>
+                    
+                    <h3 style="color: #1e3a5f; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Order Items</h3>
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background: #f5f5f5;">
+                                <th style="padding: 10px; text-align: left;">Product</th>
+                                <th style="padding: 10px; text-align: center;">Qty</th>
+                                <th style="padding: 10px; text-align: right;">Price</th>
+                                <th style="padding: 10px; text-align: right;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {items_html}
+                        </tbody>
+                    </table>
+                    
+                    <div style="margin-top: 20px; text-align: right;">
+                        <p><strong>Subtotal:</strong> AED {enquiry.subtotal:.2f}</p>
+                        <p><strong>VAT:</strong> AED {enquiry.vat:.2f}</p>
+                        <p><strong>Shipping:</strong> AED {enquiry.shipping:.2f}</p>
+                        <p style="font-size: 18px; color: #d4af37;"><strong>Total:</strong> AED {enquiry.total:.2f}</p>
+                    </div>
+                    
+                    {f'<h3 style="color: #1e3a5f;">Notes</h3><p>{enquiry.notes}</p>' if enquiry.notes else ''}
+                </div>
+                
+                <div style="background: #1e3a5f; padding: 20px; text-align: center; color: #fff;">
+                    <p style="margin: 0;">Please contact the customer to confirm and process this enquiry.</p>
+                </div>
+            </body>
+            </html>
+            """
+            
+            message = Mail(
+                from_email=SENDER_EMAIL,
+                to_emails=admin_email,
+                subject=f"Cart Enquiry #{enquiry_number} - {enquiry.customer.name}",
+                html_content=html_content
+            )
+            sg = SendGridAPIClient(SENDGRID_API_KEY)
+            sg.send(message)
+        except Exception as e:
+            logger.error(f"Failed to send cart enquiry email: {e}")
+    
+    return {"message": "Enquiry submitted successfully", "enquiry_id": enquiry_id, "enquiry_number": enquiry_number}
+
+@api_router.get("/cart-enquiries")
+async def get_cart_enquiries(admin: dict = Depends(require_admin), status: Optional[str] = None):
+    """Get all cart enquiries (admin only)"""
+    query = {}
+    if status:
+        query["status"] = status
+    
+    enquiries = await db.cart_enquiries.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"enquiries": enquiries}
+
+@api_router.put("/cart-enquiries/{enquiry_id}")
+async def update_cart_enquiry_status(enquiry_id: str, status: str, admin: dict = Depends(require_admin)):
+    """Update cart enquiry status"""
+    result = await db.cart_enquiries.update_one({"id": enquiry_id}, {"$set": {"status": status}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Cart enquiry not found")
+    return {"message": "Cart enquiry updated"}
+
 # ==================== CART ROUTES ====================
 
 @api_router.get("/cart")
