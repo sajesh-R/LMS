@@ -271,65 +271,7 @@ const ProductsPage = () => {
 };
 
 // Product Detail Page
-const ProductDetailPage = () => {
-  const { id } = useParams();
-  const { addToCart } = useApp();
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [quantity, setQuantity] = useState(1);
-
-  useEffect(() => {
-    const fetchProduct = async () => {
-      try { const res = await axios.get(`${API}/products/${id}`); setProduct(res.data); } catch (e) { toast.error('Product not found'); }
-      setLoading(false);
-    };
-    fetchProduct();
-  }, [id]);
-
-  if (loading) return <div className="container mx-auto px-4 py-8"><div className="grid md:grid-cols-2 gap-8"><div className="aspect-square skeleton rounded-xl" /><div className="space-y-4"><div className="h-8 w-48 skeleton rounded" /></div></div></div>;
-  if (!product) return <div className="container mx-auto px-4 py-16 text-center"><Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" /><h2 className="text-2xl font-bold">Product Not Found</h2><Link to="/products"><Button className="mt-4 bg-gold text-navy-dark">Browse Products</Button></Link></div>;
-
-  const hasOffer = product.offer_price && product.offer_price < product.price;
-  const displayPrice = hasOffer ? product.offer_price : product.price;
-  const discount = hasOffer ? Math.round((1 - product.offer_price / product.price) * 100) : 0;
-
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-          <Link to="/" className="hover:text-gold">Home</Link><ChevronRight className="h-4 w-4" /><Link to="/products" className="hover:text-gold">Products</Link><ChevronRight className="h-4 w-4" /><span className="text-navy line-clamp-1">{product.name}</span>
-        </div>
-        <div className="grid md:grid-cols-2 gap-8">
-          <div className="relative aspect-square rounded-xl overflow-hidden bg-muted">
-            <img src={product.images?.[0] || "https://via.placeholder.com/600"} alt={product.name} className="w-full h-full object-cover" />
-            {hasOffer && <Badge className="absolute top-4 left-4 badge-sale text-white text-lg px-3 py-1">{discount}% OFF</Badge>}
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground mb-2">{product.brand || 'General'} • SKU: {product.sku}</p>
-            <h1 className="text-3xl font-bold text-navy mb-2">{product.name}</h1>
-            {product.name_ar && <p className="text-lg text-gold font-arabic mb-4" dir="rtl">{product.name_ar}</p>}
-            <div className="flex items-center gap-4 mb-6">
-              <span className="text-3xl font-bold text-gold">AED {displayPrice?.toFixed(2)}</span>
-              {hasOffer && <span className="text-xl text-muted-foreground line-through">AED {product.price?.toFixed(2)}</span>}
-            </div>
-            <p className="text-muted-foreground mb-6">{product.description}</p>
-            <div className="mb-6">{product.stock > 10 ? <p className="text-green-600 flex items-center gap-2"><Check className="h-4 w-4" /> In Stock</p> : product.stock > 0 ? <p className="text-orange-500 flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Only {product.stock} left!</p> : <p className="text-red-500 flex items-center gap-2"><X className="h-4 w-4" /> Out of Stock</p>}</div>
-            {product.stock > 0 && (
-              <div className="flex items-center gap-4 mb-6">
-                <div className="flex items-center border rounded-lg">
-                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="p-3 hover:bg-muted"><Minus className="h-4 w-4" /></button>
-                  <span className="w-12 text-center font-medium">{quantity}</span>
-                  <button onClick={() => setQuantity(Math.min(product.stock, quantity + 1))} className="p-3 hover:bg-muted"><Plus className="h-4 w-4" /></button>
-                </div>
-                <Button size="lg" className="flex-1 bg-gold hover:bg-gold-dark text-navy-dark font-bold" onClick={() => addToCart(product.id, quantity)} data-testid="add-to-cart-btn"><ShoppingCart className="h-5 w-5 mr-2" /> Add to Cart</Button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+// ProductDetailPage is now imported from @/pages/ProductDetailPage.js
 
 // Cart Page
 const CartPage = () => {
