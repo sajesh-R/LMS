@@ -496,6 +496,56 @@ const CheckoutSuccessPage = () => {
   );
 };
 
+// Enquiry Confirmation Page
+const EnquiryConfirmationPage = () => {
+  const { id } = useParams();
+  
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-16">
+        <div className="max-w-2xl mx-auto text-center">
+          <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
+            <Check className="h-10 w-10 text-green-600" />
+          </div>
+          <h1 className="text-3xl font-bold text-navy mb-4">Enquiry Submitted!</h1>
+          <p className="text-muted-foreground mb-6">Thank you for your enquiry. Our team will contact you shortly to confirm your order and arrange payment.</p>
+          
+          <Card className="text-left mb-6">
+            <CardContent className="p-6 space-y-4">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Enquiry Reference</span>
+                <span className="font-bold text-gold">{id}</span>
+              </div>
+              <Separator />
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h3 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  What Happens Next?
+                </h3>
+                <ul className="text-blue-700 text-sm space-y-2">
+                  <li>• Our team will review your enquiry within 24 hours</li>
+                  <li>• We'll contact you via phone or email to confirm details</li>
+                  <li>• Payment can be arranged via bank transfer or other methods</li>
+                  <li>• Your order will be processed once payment is confirmed</li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <div className="flex gap-4 justify-center">
+            <Link to="/products">
+              <Button variant="outline">Continue Shopping</Button>
+            </Link>
+            <Link to="/contact">
+              <Button className="bg-gold hover:bg-gold-dark text-navy-dark">Contact Us</Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Login Page
 const LoginPage = () => {
   const { login, user } = useApp();
