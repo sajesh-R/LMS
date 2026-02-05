@@ -147,7 +147,10 @@ export const AdminProducts = () => {
     <div className="container mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4"><Link to="/admin" className="text-muted-foreground hover:text-gold"><ChevronLeft className="h-5 w-5" /></Link><h1 className="text-2xl font-bold text-navy">Products Management</h1></div>
-        <Button onClick={() => { setEditingProduct(null); setFormData({ name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false }); setShowForm(true); }} className="bg-gold text-navy-dark"><Plus className="h-4 w-4 mr-2" />Add Product</Button>
+        <div className="flex items-center gap-3">
+          <Button onClick={() => { setEditingProduct(null); setFormData({ name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false, highlights: '', specifications: '', box_contents: '', faqs: '' }); setShowForm(true); }} className="bg-gold text-navy-dark"><Plus className="h-4 w-4 mr-2" />Add Product</Button>
+          <Button variant="outline" onClick={() => { logout(); navigate('/'); }} className="text-red-500 border-red-200 hover:bg-red-50"><LogOut className="h-4 w-4 mr-2" />Sign Out</Button>
+        </div>
       </div>
 
       {showForm ? (
