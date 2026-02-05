@@ -24,6 +24,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import ProductCard from "@/components/ProductCard";
+import ProductDetailPage from "@/pages/ProductDetailPage";
 import { AdminProducts, AdminOrders, AdminCategories, AdminSettings } from "@/pages/Admin";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
