@@ -122,9 +122,16 @@
   - FAQs (Question & Answer format)
   - Organized in tabs: Basic Info | Images | Content | SEO
 - **Product Enquiries** - New enquiry system when payments disabled:
-  - API endpoint: `/api/enquiry`
+  - API endpoint: `/api/enquiry` (single product)
+  - API endpoint: `/api/cart-enquiry` (full cart)
   - Admin can view and manage enquiries
   - Email notifications sent to admin
+- **Cart-to-Enquiry Flow** (Feb 2026):
+  - When COD & online payments both disabled, checkout shows "Submit Enquiry" instead of "Place Order"
+  - Users fill in contact & shipping details, submit entire cart as enquiry
+  - Enquiry saved to `cart_enquiries` collection with unique reference number
+  - Admin receives detailed email with all cart items, customer info, totals
+  - Enquiry confirmation page shows reference number and "What Happens Next" steps
 - **Enhanced Product Detail Page** with UAE-market features:
   - Infographic-style trust badges with colored icons (blue, green, gold, purple)
   - Product highlights in 2-column card layout
@@ -132,6 +139,7 @@
   - "Send Product Enquiry" button when both COD and online payment disabled
   - Uses admin-defined content or intelligent defaults
 - **Product Card Hover Icons** - Wishlist (heart), Quick View (eye), Add to Cart always visible on hover
+- **Header Icon Visibility** - Profile and cart icons show white-on-gold on hover for better visibility
 
 ### Integrations
 - Stripe Payment (Test Mode) - sk_test_emergent
