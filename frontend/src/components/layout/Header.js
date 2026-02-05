@@ -366,17 +366,25 @@ const Header = () => {
                 )}
               </li>
 
-              {/* Individual Category Dropdowns */}
-              {categories.slice(0, 6).map((cat) => (
-                <NavItemWithDropdown
-                  key={cat.id}
-                  category={cat}
-                  isActive={activeDropdown === cat.id}
-                  onMouseEnter={() => { setActiveDropdown(cat.id); setMegaMenuOpen(false); }}
-                  onMouseLeave={() => setActiveDropdown(null)}
-                  showDropdown={activeDropdown === cat.id}
-                />
-              ))}
+              {/* Individual Category Dropdowns - Show specific categories in order */}
+              {(() => {
+                // Define the order of categories to show (excluding Plumbing, including Hardware)
+                const categoryOrder = ['Sanitaryware', 'Electrical', 'Lightings', 'Safety', 'Tools', 'Hardware'];
+                const orderedCategories = categoryOrder
+                  .map(name => categories.find(c => c.name === name))
+                  .filter(Boolean);
+                
+                return orderedCategories.map((cat) => (
+                  <NavItemWithDropdown
+                    key={cat.id}
+                    category={cat}
+                    isActive={activeDropdown === cat.id}
+                    onMouseEnter={() => { setActiveDropdown(cat.id); setMegaMenuOpen(false); }}
+                    onMouseLeave={() => setActiveDropdown(null)}
+                    showDropdown={activeDropdown === cat.id}
+                  />
+                ));
+              })()}
 
               <li>
                 <Link 
