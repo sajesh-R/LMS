@@ -258,6 +258,46 @@ input:focus, textarea:focus, select:focus {
     transition: transform 0.3s ease-in;
 }
 
+/* Mega Menu Styles */
+.mega-menu {
+    animation: megaMenuFadeIn 0.2s ease-out;
+}
+
+@keyframes megaMenuFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.mega-menu-category:hover {
+    background: linear-gradient(90deg, #d4af37, #e6c65c);
+}
+
+.mega-menu-link {
+    position: relative;
+    overflow: hidden;
+}
+
+.mega-menu-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: #d4af37;
+    transition: width 0.3s ease;
+}
+
+.mega-menu-link:hover::after {
+    width: 100%;
+}
+
 /* Price styles */
 .price-original {
     text-decoration: line-through;
