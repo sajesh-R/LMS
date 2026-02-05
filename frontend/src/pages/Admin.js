@@ -338,7 +338,7 @@ export const AdminSettings = () => {
 
   const handleSave = async () => {
     setSaving(true);
-    try { await axios.put(`${API}/settings`, settings, { headers: getAuthHeaders() }); toast.success('Settings saved'); } catch (e) { toast.error('Failed to save settings'); }
+    try { await axios.put(`${API}/settings`, settings, { headers: getAuthHeaders() }); toast.success('Settings saved successfully'); } catch (e) { toast.error('Failed to save settings'); }
     setSaving(false);
   };
 
@@ -349,23 +349,71 @@ export const AdminSettings = () => {
       <div className="flex items-center gap-4 mb-6"><Link to="/admin" className="text-muted-foreground hover:text-gold"><ChevronLeft className="h-5 w-5" /></Link><h1 className="text-2xl font-bold text-navy">Store Settings</h1></div>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader><CardTitle>Payment Settings</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div><Label className="text-base">Online Payment (Stripe)</Label><p className="text-sm text-muted-foreground">Enable credit/debit card payments</p></div>
-              <Switch checked={settings.payment_enabled} onCheckedChange={(v) => setSettings({ ...settings, payment_enabled: v })} />
+        {/* Payment Gateway Toggle - Prominent Card */}
+        <Card className={`lg:col-span-2 border-2 ${settings.payment_enabled ? 'border-green-500 bg-green-50/30' : 'border-orange-500 bg-orange-50/30'}`}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-gold" />
+              Payment Gateway
+              <Badge className={settings.payment_enabled ? 'bg-green-500' : 'bg-orange-500'}>
+                {settings.payment_enabled ? 'ENABLED' : 'DISABLED'}
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex items-center justify-between p-4 bg-white rounded-lg shadow-sm">
+              <div>
+                <Label className="text-lg font-semibold">Online Payment (Stripe)</Label>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {settings.payment_enabled 
+                    ? 'Customers can pay with credit/debit cards at checkout' 
+                    : 'Online payment is OFF. Orders will be sent to admin email for manual processing'}
+                </p>
+              </div>
+              <Switch 
+                checked={settings.payment_enabled} 
+                onCheckedChange={(v) => setSettings({ ...settings, payment_enabled: v })}
+                className="scale-125"
+              />
             </div>
+            
+            {!settings.payment_enabled && (
+              <div className="bg-orange-100 border border-orange-300 rounded-lg p-4">
+                <p className="text-sm text-orange-800 font-medium flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4" />
+                  Payment Gateway Disabled Mode
+                </p>
+                <p className="text-sm text-orange-700 mt-1">
+                  When customers complete checkout, their order details will be emailed to: <strong>{settings.admin_notification_email || 'ajith@lenokinfotech'}</strong>
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label>Admin Notification Email</Label>
+              <Input 
+                type="email" 
+                placeholder="admin@example.com"
+                value={settings.admin_notification_email || ''} 
+                onChange={(e) => setSettings({ ...settings, admin_notification_email: e.target.value })} 
+              />
+              <p className="text-xs text-muted-foreground">Order notifications will be sent to this email when payment is disabled</p>
+            </div>
+
             <Separator />
-            <div className="flex items-center justify-between">
-              <div><Label className="text-base">Cash on Delivery</Label><p className="text-sm text-muted-foreground">Allow COD payments</p></div>
+            
+            <div className="flex items-center justify-between p-4 bg-white rounded-lg shadow-sm">
+              <div>
+                <Label className="text-base font-medium">Cash on Delivery (COD)</Label>
+                <p className="text-sm text-muted-foreground">Allow customers to pay cash upon delivery</p>
+              </div>
               <Switch checked={settings.cod_enabled} onCheckedChange={(v) => setSettings({ ...settings, cod_enabled: v })} />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Tax & Shipping</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Percent className="h-5 w-5 text-gold" />Tax & Shipping</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2"><Label>VAT Percentage (%)</Label><Input type="number" step="0.1" value={settings.vat_percentage || ''} onChange={(e) => setSettings({ ...settings, vat_percentage: parseFloat(e.target.value) })} /></div>
             <div className="space-y-2"><Label>Flat Shipping Rate (AED)</Label><Input type="number" step="0.01" value={settings.flat_shipping_rate || ''} onChange={(e) => setSettings({ ...settings, flat_shipping_rate: parseFloat(e.target.value) })} /></div>
@@ -373,20 +421,20 @@ export const AdminSettings = () => {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>Company Information</CardTitle></CardHeader>
-          <CardContent className="grid md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Building className="h-5 w-5 text-gold" />Company Information</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
             <div className="space-y-2"><Label>Company Name</Label><Input value={settings.company_name || ''} onChange={(e) => setSettings({ ...settings, company_name: e.target.value })} /></div>
             <div className="space-y-2"><Label>TRN (Tax Registration Number)</Label><Input value={settings.company_trn || ''} onChange={(e) => setSettings({ ...settings, company_trn: e.target.value })} /></div>
             <div className="space-y-2"><Label>Phone</Label><Input value={settings.company_phone || ''} onChange={(e) => setSettings({ ...settings, company_phone: e.target.value })} /></div>
             <div className="space-y-2"><Label>Email</Label><Input value={settings.company_email || ''} onChange={(e) => setSettings({ ...settings, company_email: e.target.value })} /></div>
             <div className="space-y-2"><Label>WhatsApp Number</Label><Input value={settings.whatsapp_number || ''} onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })} /></div>
-            <div className="space-y-2 md:col-span-2"><Label>Address</Label><Textarea value={settings.company_address || ''} onChange={(e) => setSettings({ ...settings, company_address: e.target.value })} /></div>
+            <div className="space-y-2"><Label>Address</Label><Textarea value={settings.company_address || ''} onChange={(e) => setSettings({ ...settings, company_address: e.target.value })} /></div>
           </CardContent>
         </Card>
       </div>
 
-      <div className="mt-6 flex justify-end"><Button onClick={handleSave} disabled={saving} className="bg-gold text-navy-dark">{saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}Save Settings</Button></div>
+      <div className="mt-6 flex justify-end"><Button onClick={handleSave} disabled={saving} className="bg-gold text-navy-dark font-bold px-8">{saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}Save Settings</Button></div>
     </div>
   );
 };
