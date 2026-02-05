@@ -7,72 +7,138 @@ import {
   ShoppingCart, ChevronRight, ChevronLeft, Check, AlertCircle, X,
   Minus, Plus, Package, Truck, Shield, Award, RefreshCw, Phone,
   Star, Heart, Share2, ZoomIn, Box, Clock, MapPin, CreditCard, 
-  Headphones, CheckCircle2, HelpCircle, FileText, Wrench, Info
+  Headphones, CheckCircle2, HelpCircle, FileText, Wrench, Info,
+  Send, MessageSquare, User, Mail
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import ProductCard from '@/components/ProductCard';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+
+// Default content if not set by admin
+const defaultHighlights = [
+  'Premium quality materials for long-lasting durability',
+  'Easy installation with standard UAE plumbing fittings',
+  'Modern design suitable for residential and commercial use',
+  'Water-efficient design helps reduce utility bills',
+  'Backed by manufacturer warranty and after-sales support',
+  'Fast delivery across all UAE Emirates'
+];
+
+const defaultSpecifications = {
+  'Brand': 'Grand Palace',
+  'Material': 'Premium Grade',
+  'Color': 'White / Chrome',
+  'Installation Type': 'Floor / Wall Mounted',
+  'Water Efficiency': 'Low Flow Technology',
+  'Country of Origin': 'Imported'
+};
+
+const defaultBoxContents = [
+  'Main Product Unit',
+  'Mounting Hardware',
+  'Installation Manual',
+  'Warranty Card'
+];
+
+const defaultFaqs = [
+  { q: 'Is installation included with the purchase?', a: 'Installation service is available at an additional cost. Contact our team for professional installation support across UAE.' },
+  { q: 'What is the warranty period?', a: 'This product comes with a 1-year manufacturer warranty covering manufacturing defects.' },
+  { q: 'Is this compatible with UAE plumbing standards?', a: 'Yes, this product is fully compatible with standard UAE plumbing connections.' },
+  { q: 'What is the delivery time?', a: 'Standard delivery takes 2-5 business days within UAE.' },
+  { q: 'Can I return the product?', a: 'Yes, we offer a 7-day return policy for unused products in original packaging.' }
+];
+
+// Enquiry Form Component
+const EnquiryForm = ({ product, onSuccess }) => {
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    customer_name: '',
+    customer_email: '',
+    customer_phone: '',
+    message: '',
+    quantity: 1
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await axios.post(`${API}/enquiry`, {
+        ...formData,
+        product_id: product.id
+      });
+      toast.success('Enquiry submitted successfully! We will contact you soon.');
+      onSuccess?.();
+    } catch (err) {
+      toast.error('Failed to submit enquiry. Please try again.');
+    }
+    setLoading(false);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label>Your Name *</Label>
+        <Input required value={formData.customer_name} onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })} placeholder="Enter your full name" />
+      </div>
+      <div className="space-y-2">
+        <Label>Email *</Label>
+        <Input type="email" required value={formData.customer_email} onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })} placeholder="your@email.com" />
+      </div>
+      <div className="space-y-2">
+        <Label>Phone Number *</Label>
+        <Input required value={formData.customer_phone} onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })} placeholder="+971 50 123 4567" />
+      </div>
+      <div className="space-y-2">
+        <Label>Quantity</Label>
+        <Input type="number" min="1" value={formData.quantity} onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 1 })} />
+      </div>
+      <div className="space-y-2">
+        <Label>Message (Optional)</Label>
+        <Textarea value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })} placeholder="Any specific requirements or questions..." rows={3} />
+      </div>
+      <Button type="submit" disabled={loading} className="w-full bg-gold hover:bg-gold-dark text-navy-dark font-bold h-12">
+        {loading ? 'Submitting...' : <><Send className="h-4 w-4 mr-2" /> Send Enquiry</>}
+      </Button>
+    </form>
+  );
+};
 
 const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useApp();
   const [product, setProduct] = useState(null);
+  const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [imageZoom, setImageZoom] = useState(false);
-
-  // Product meta data
-  const highlights = [
-    'Premium quality materials for long-lasting durability',
-    'Easy installation with standard UAE plumbing fittings',
-    'Modern design suitable for residential and commercial use',
-    'Water-efficient design helps reduce utility bills',
-    'Backed by manufacturer warranty and after-sales support',
-    'Fast delivery across all UAE Emirates'
-  ];
-
-  const specifications = {
-    'Brand': product?.brand || 'Grand Palace',
-    'Model / SKU': product?.sku || 'N/A',
-    'Material': 'Premium Grade',
-    'Color': 'White / Chrome',
-    'Installation Type': 'Floor / Wall Mounted',
-    'Water Efficiency': 'Low Flow Technology',
-    'Country of Origin': 'Imported'
-  };
-
-  const boxContents = [
-    'Main Product Unit',
-    'Mounting Hardware',
-    'Installation Manual',
-    'Warranty Card'
-  ];
-
-  const faqs = [
-    { q: 'Is installation included with the purchase?', a: 'Installation service is available at an additional cost. Contact our team for professional installation support across UAE.' },
-    { q: 'What is the warranty period?', a: 'This product comes with a 1-year manufacturer warranty covering manufacturing defects.' },
-    { q: 'Is this compatible with UAE plumbing standards?', a: 'Yes, this product is fully compatible with standard UAE plumbing connections.' },
-    { q: 'What is the delivery time?', a: 'Standard delivery takes 2-5 business days within UAE.' },
-    { q: 'Can I return the product?', a: 'Yes, we offer a 7-day return policy for unused products in original packaging.' }
-  ];
+  const [showEnquiryDialog, setShowEnquiryDialog] = useState(false);
 
   useEffect(() => {
-    const fetchProduct = async () => {
+    const fetchData = async () => {
       try {
-        const res = await axios.get(`${API}/products/${id}`);
-        setProduct(res.data);
+        const [productRes, settingsRes] = await Promise.all([
+          axios.get(`${API}/products/${id}`),
+          axios.get(`${API}/settings`)
+        ]);
+        setProduct(productRes.data);
+        setSettings(settingsRes.data);
         
-        if (res.data.category) {
-          const relatedRes = await axios.get(`${API}/products?category=${res.data.category}&limit=4`);
+        if (productRes.data.category) {
+          const relatedRes = await axios.get(`${API}/products?category=${productRes.data.category}&limit=4`);
           setRelatedProducts(relatedRes.data.products?.filter(p => p.id !== id) || []);
         }
       } catch (e) {
@@ -80,7 +146,7 @@ const ProductDetailPage = () => {
       }
       setLoading(false);
     };
-    fetchProduct();
+    fetchData();
     window.scrollTo(0, 0);
   }, [id]);
 
@@ -114,6 +180,17 @@ const ProductDetailPage = () => {
   const displayPrice = hasOffer ? product.offer_price : product.price;
   const discount = hasOffer ? Math.round((1 - product.offer_price / product.price) * 100) : 0;
   const productImages = product.images?.length > 0 ? product.images : ["https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=600"];
+  
+  // Check if both payment methods are disabled
+  const paymentDisabled = !settings.payment_enabled && !settings.cod_enabled;
+  
+  // Use admin-defined content or defaults
+  const highlights = product.highlights?.length > 0 ? product.highlights : defaultHighlights;
+  const specifications = product.specifications && Object.keys(product.specifications).length > 0 
+    ? { ...defaultSpecifications, ...product.specifications, 'Brand': product.brand || 'Grand Palace', 'Model / SKU': product.sku }
+    : { ...defaultSpecifications, 'Brand': product.brand || 'Grand Palace', 'Model / SKU': product.sku };
+  const boxContents = product.box_contents?.length > 0 ? product.box_contents : defaultBoxContents;
+  const faqs = product.faqs?.length > 0 ? product.faqs : defaultFaqs;
 
   const handleAddToCart = () => {
     addToCart(product.id, quantity);
@@ -266,77 +343,117 @@ const ProductDetailPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex gap-3">
-                    <Button 
-                      size="lg" 
-                      className="flex-1 bg-gold hover:bg-gold-dark text-navy-dark font-bold h-14 text-lg"
-                      onClick={handleAddToCart}
-                      data-testid="add-to-cart-btn"
-                    >
-                      <ShoppingCart className="h-5 w-5 mr-2" /> Add to Cart
-                    </Button>
-                    <Button 
-                      size="lg" 
-                      variant="outline"
-                      className="flex-1 border-2 border-navy text-navy hover:bg-navy hover:text-white font-bold h-14 text-lg"
-                      onClick={handleBuyNow}
-                    >
-                      Buy Now
-                    </Button>
-                  </div>
+                  {/* Show different buttons based on payment settings */}
+                  {paymentDisabled ? (
+                    <Dialog open={showEnquiryDialog} onOpenChange={setShowEnquiryDialog}>
+                      <DialogTrigger asChild>
+                        <Button 
+                          size="lg" 
+                          className="w-full bg-gold hover:bg-gold-dark text-navy-dark font-bold h-14 text-lg"
+                          data-testid="enquiry-btn"
+                        >
+                          <MessageSquare className="h-5 w-5 mr-2" /> Send Product Enquiry
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Product Enquiry</DialogTitle>
+                        </DialogHeader>
+                        <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg mb-4">
+                          <img src={productImages[0]} alt={product.name} className="w-16 h-16 object-cover rounded" />
+                          <div>
+                            <p className="font-semibold">{product.name}</p>
+                            <p className="text-gold font-bold">AED {displayPrice?.toFixed(2)}</p>
+                          </div>
+                        </div>
+                        <EnquiryForm product={product} onSuccess={() => setShowEnquiryDialog(false)} />
+                      </DialogContent>
+                    </Dialog>
+                  ) : (
+                    <div className="flex gap-3">
+                      <Button 
+                        size="lg" 
+                        className="flex-1 bg-gold hover:bg-gold-dark text-navy-dark font-bold h-14 text-lg"
+                        onClick={handleAddToCart}
+                        data-testid="add-to-cart-btn"
+                      >
+                        <ShoppingCart className="h-5 w-5 mr-2" /> Add to Cart
+                      </Button>
+                      <Button 
+                        size="lg" 
+                        variant="outline"
+                        className="flex-1 border-2 border-navy text-navy hover:bg-navy hover:text-white font-bold h-14 text-lg"
+                        onClick={handleBuyNow}
+                      >
+                        Buy Now
+                      </Button>
+                    </div>
+                  )}
 
-                  <p className="text-center text-sm text-green-600 font-medium">
-                    Order within 2 hours for same-day dispatch
-                  </p>
+                  {!paymentDisabled && (
+                    <p className="text-center text-sm text-green-600 font-medium">
+                      Order within 2 hours for same-day dispatch
+                    </p>
+                  )}
                 </div>
               )}
             </div>
 
-            {/* Trust Elements */}
+            {/* Trust Elements - Infographic Style */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                <Truck className="h-5 w-5 text-gold" />
-                <div className="text-sm">
-                  <p className="font-medium text-navy">Free Delivery</p>
-                  <p className="text-muted-foreground">Orders above AED 500</p>
+              <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl border border-blue-200">
+                <div className="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center">
+                  <Truck className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="font-bold text-navy">Free Delivery</p>
+                  <p className="text-sm text-muted-foreground">Orders above AED 500</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                <Shield className="h-5 w-5 text-gold" />
-                <div className="text-sm">
-                  <p className="font-medium text-navy">Secure Payment</p>
-                  <p className="text-muted-foreground">100% Protected</p>
+              <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-xl border border-green-200">
+                <div className="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center">
+                  <Shield className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="font-bold text-navy">Secure Payment</p>
+                  <p className="text-sm text-muted-foreground">100% Protected</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                <Award className="h-5 w-5 text-gold" />
-                <div className="text-sm">
-                  <p className="font-medium text-navy">Authentic Product</p>
-                  <p className="text-muted-foreground">Brand Warranty</p>
+              <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-gold/10 to-gold/20 rounded-xl border border-gold/30">
+                <div className="w-12 h-12 rounded-full bg-gold flex items-center justify-center">
+                  <Award className="h-6 w-6 text-navy-dark" />
+                </div>
+                <div>
+                  <p className="font-bold text-navy">Authentic Product</p>
+                  <p className="text-sm text-muted-foreground">Brand Warranty</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                <Headphones className="h-5 w-5 text-gold" />
-                <div className="text-sm">
-                  <p className="font-medium text-navy">After-Sales Support</p>
-                  <p className="text-muted-foreground">Expert Assistance</p>
+              <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-xl border border-purple-200">
+                <div className="w-12 h-12 rounded-full bg-purple-500 flex items-center justify-center">
+                  <Headphones className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="font-bold text-navy">After-Sales Support</p>
+                  <p className="text-sm text-muted-foreground">Expert Assistance</p>
                 </div>
               </div>
             </div>
 
-            {/* Product Highlights */}
-            <div className="border rounded-xl p-6">
-              <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-gold" /> Product Highlights
+            {/* Product Highlights - Infographic Style */}
+            <div className="bg-gradient-to-br from-navy/5 to-navy/10 rounded-xl p-6 border">
+              <h3 className="font-bold text-navy mb-4 flex items-center gap-2 text-lg">
+                <CheckCircle2 className="h-6 w-6 text-gold" /> Product Highlights
               </h3>
-              <ul className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {highlights.map((highlight, idx) => (
-                  <li key={idx} className="flex items-start gap-3 text-sm">
-                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                    <span>{highlight}</span>
-                  </li>
+                  <div key={idx} className="flex items-start gap-3 bg-white p-3 rounded-lg shadow-sm">
+                    <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <Check className="h-3 w-3 text-white" />
+                    </div>
+                    <span className="text-sm">{highlight}</span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           </div>
         </div>
@@ -365,18 +482,18 @@ const ProductDetailPage = () => {
                   </p>
                 </div>
 
-                <div>
+                <div className="bg-gradient-to-r from-navy/5 to-transparent rounded-xl p-6">
                   <h3 className="text-xl font-bold text-navy mb-4 flex items-center gap-2">
-                    <Box className="h-5 w-5 text-gold" /> What is Included
+                    <Box className="h-5 w-5 text-gold" /> What's Included
                   </h3>
-                  <ul className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     {boxContents.map((item, idx) => (
-                      <li key={idx} className="flex items-center gap-2 text-sm">
+                      <div key={idx} className="flex items-center gap-2 bg-white p-3 rounded-lg shadow-sm">
                         <Check className="h-4 w-4 text-green-500" />
-                        <span>{item}</span>
-                      </li>
+                        <span className="text-sm">{item}</span>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </div>
               </div>
             </TabsContent>
@@ -384,49 +501,37 @@ const ProductDetailPage = () => {
             <TabsContent value="specifications" className="mt-6">
               <div className="max-w-2xl">
                 <h3 className="text-xl font-bold text-navy mb-6">Technical Specifications</h3>
-                <div className="border rounded-lg overflow-hidden">
-                  <table className="w-full">
-                    <tbody>
-                      {Object.entries(specifications).map(([key, value], idx) => (
-                        <tr key={key} className={idx % 2 === 0 ? 'bg-gray-50' : 'bg-white'}>
-                          <td className="px-4 py-3 font-medium text-navy w-1/3">{key}</td>
-                          <td className="px-4 py-3 text-muted-foreground">{value}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="grid grid-cols-1 gap-2">
+                  {Object.entries(specifications).map(([key, value], idx) => (
+                    <div key={key} className={`flex items-center justify-between p-4 rounded-lg ${idx % 2 === 0 ? 'bg-gray-50' : 'bg-white border'}`}>
+                      <span className="font-medium text-navy">{key}</span>
+                      <span className="text-muted-foreground">{value}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </TabsContent>
 
             <TabsContent value="delivery" className="mt-6">
               <div className="max-w-2xl space-y-6">
-                <div>
-                  <h3 className="text-xl font-bold text-navy mb-4 flex items-center gap-2">
-                    <Truck className="h-5 w-5 text-gold" /> Delivery Information
-                  </h3>
-                  <div className="space-y-4">
-                    <div className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg">
-                      <MapPin className="h-5 w-5 text-gold mt-0.5" />
-                      <div>
-                        <p className="font-medium text-navy">Delivery Across UAE</p>
-                        <p className="text-sm text-muted-foreground">All Emirates covered</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg">
-                      <Clock className="h-5 w-5 text-gold mt-0.5" />
-                      <div>
-                        <p className="font-medium text-navy">2-5 Business Days</p>
-                        <p className="text-sm text-muted-foreground">Express delivery available</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg">
-                      <RefreshCw className="h-5 w-5 text-gold mt-0.5" />
-                      <div>
-                        <p className="font-medium text-navy">7-Day Returns</p>
-                        <p className="text-sm text-muted-foreground">Unused products in original packaging</p>
-                      </div>
-                    </div>
+                <h3 className="text-xl font-bold text-navy mb-4 flex items-center gap-2">
+                  <Truck className="h-5 w-5 text-gold" /> Delivery Information
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-5 text-center">
+                    <MapPin className="h-8 w-8 text-blue-500 mx-auto mb-2" />
+                    <p className="font-bold text-navy">All UAE</p>
+                    <p className="text-sm text-muted-foreground">Emirates covered</p>
+                  </div>
+                  <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-5 text-center">
+                    <Clock className="h-8 w-8 text-green-500 mx-auto mb-2" />
+                    <p className="font-bold text-navy">2-5 Days</p>
+                    <p className="text-sm text-muted-foreground">Standard delivery</p>
+                  </div>
+                  <div className="bg-gradient-to-br from-gold/20 to-gold/30 rounded-xl p-5 text-center">
+                    <RefreshCw className="h-8 w-8 text-gold mx-auto mb-2" />
+                    <p className="font-bold text-navy">7-Day Returns</p>
+                    <p className="text-sm text-muted-foreground">Easy returns</p>
                   </div>
                 </div>
               </div>
@@ -441,12 +546,12 @@ const ProductDetailPage = () => {
           </h3>
           <div className="max-w-3xl space-y-4">
             {faqs.map((faq, idx) => (
-              <details key={idx} className="border rounded-lg group">
-                <summary className="flex items-center justify-between p-4 cursor-pointer text-navy font-medium hover:text-gold">
+              <details key={idx} className="border rounded-xl group bg-white shadow-sm">
+                <summary className="flex items-center justify-between p-5 cursor-pointer text-navy font-medium hover:text-gold">
                   {faq.q}
                   <ChevronRight className="h-5 w-5 transform group-open:rotate-90 transition-transform" />
                 </summary>
-                <div className="px-4 pb-4 text-muted-foreground">
+                <div className="px-5 pb-5 text-muted-foreground border-t pt-4">
                   {faq.a}
                 </div>
               </details>
