@@ -17,8 +17,13 @@ const iconMap = {
   Home: Home, Settings: Settings, Tag: Tag
 };
 
-// Mega Menu Component - Updated to match reference with Popular Categories grid
+// Mega Menu Component - Full size with hover category details
 const MegaMenu = ({ categories, onClose }) => {
+  const [activeCategory, setActiveCategory] = useState(categories[0]?.id || null);
+  
+  const activeCat = categories.find(c => c.id === activeCategory);
+  const IconComponent = activeCat ? (iconMap[activeCat.icon] || Package) : Package;
+
   return (
     <div 
       className="absolute left-0 top-full w-screen bg-white shadow-2xl z-50"
@@ -27,7 +32,7 @@ const MegaMenu = ({ categories, onClose }) => {
     >
       <div className="container mx-auto flex">
         {/* Categories List - Left Side */}
-        <div className="w-48 bg-white border-r border-gray-200 py-4 flex-shrink-0">
+        <div className="w-52 bg-white border-r border-gray-200 py-4 flex-shrink-0">
           {categories.map((cat) => {
             const CatIcon = iconMap[cat.icon] || Package;
             return (
@@ -35,11 +40,16 @@ const MegaMenu = ({ categories, onClose }) => {
                 key={cat.id}
                 to={`/products?category=${cat.id}`}
                 onClick={onClose}
-                className="flex items-center gap-3 px-4 py-3 text-navy hover:bg-gray-50 hover:text-gold transition-all"
+                onMouseEnter={() => setActiveCategory(cat.id)}
+                className={`flex items-center gap-3 px-4 py-3 transition-all ${
+                  activeCategory === cat.id 
+                    ? 'bg-navy text-white' 
+                    : 'text-navy hover:bg-gray-50'
+                }`}
                 data-testid={`mega-menu-category-${cat.name.toLowerCase()}`}
               >
-                <CatIcon className="h-4 w-4 text-gold flex-shrink-0" />
-                <span className="text-sm">{cat.name}</span>
+                <CatIcon className={`h-4 w-4 flex-shrink-0 ${activeCategory === cat.id ? 'text-gold' : 'text-gold'}`} />
+                <span className="text-sm font-medium">{cat.name}</span>
               </Link>
             );
           })}
@@ -61,30 +71,60 @@ const MegaMenu = ({ categories, onClose }) => {
           </div>
         </div>
 
-        {/* Popular Categories - Right Side with Image Grid */}
+        {/* Category Details - Right Side (Changes on hover) */}
         <div className="flex-1 p-6">
           <h3 className="text-lg font-bold text-navy mb-4">Popular Categories</h3>
-          <div className="grid grid-cols-3 gap-4">
-            {categories.slice(0, 6).map((cat) => (
-              <Link
-                key={cat.id}
-                to={`/products?category=${cat.id}`}
-                onClick={onClose}
-                className="group relative aspect-[4/3] rounded-lg overflow-hidden"
-              >
-                <img 
-                  src={cat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
-                  alt={cat.name}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/80 via-navy-dark/20 to-transparent" />
-                <div className="absolute bottom-3 left-3 right-3">
-                  <h4 className="text-white font-semibold text-sm">{cat.name}</h4>
-                  <p className="text-gold text-xs">{cat.product_count || 0} Products</p>
-                </div>
-              </Link>
-            ))}
-          </div>
+          
+          {activeCat && (
+            <div className="grid grid-cols-4 gap-4">
+              {/* Active Category - Large Featured Card */}
+              <div className="col-span-1">
+                <Link
+                  to={`/products?category=${activeCat.id}`}
+                  onClick={onClose}
+                  className="group relative aspect-square rounded-xl overflow-hidden block"
+                >
+                  <img 
+                    src={activeCat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
+                    alt={activeCat.name}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/90 via-navy-dark/40 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <div className="flex items-center gap-2 text-gold mb-1">
+                      <IconComponent className="h-5 w-5" />
+                    </div>
+                    <h4 className="text-white font-bold text-lg">{activeCat.name}</h4>
+                    <p className="text-gold text-sm">{activeCat.product_count || 0} Products</p>
+                  </div>
+                </Link>
+              </div>
+
+              {/* Other Categories Grid */}
+              <div className="col-span-3 grid grid-cols-3 gap-4">
+                {categories.filter(c => c.id !== activeCat.id).slice(0, 6).map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={`/products?category=${cat.id}`}
+                    onClick={onClose}
+                    onMouseEnter={() => setActiveCategory(cat.id)}
+                    className="group relative aspect-[4/3] rounded-lg overflow-hidden"
+                  >
+                    <img 
+                      src={cat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
+                      alt={cat.name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/80 via-navy-dark/20 to-transparent" />
+                    <div className="absolute bottom-3 left-3 right-3">
+                      <h4 className="text-white font-semibold text-sm">{cat.name}</h4>
+                      <p className="text-gold text-xs">{cat.product_count || 0} Products</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
