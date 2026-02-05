@@ -114,13 +114,24 @@
 - **Image Upload** - Admin can upload product images via:
   - File upload (drag & drop or click)
   - Paste image URL
+- **Sign Out Button** - Added to admin panel header for easy logout
+- **Editable Product Content** - Admin can edit all product page content:
+  - Product Highlights (bullet points)
+  - Technical Specifications (key-value pairs)
+  - What's in the Box (list items)
+  - FAQs (Question & Answer format)
+  - Organized in tabs: Basic Info | Images | Content | SEO
+- **Product Enquiries** - New enquiry system when payments disabled:
+  - API endpoint: `/api/enquiry`
+  - Admin can view and manage enquiries
+  - Email notifications sent to admin
 - **Enhanced Product Detail Page** with UAE-market features:
-  - Trust badges (Free Delivery, Secure Payment, Authentic Product, After-Sales Support)
-  - Product highlights (6 benefit-focused bullet points)
+  - Infographic-style trust badges with colored icons (blue, green, gold, purple)
+  - Product highlights in 2-column card layout
   - Tabbed content (Description, Specifications, Delivery)
-  - What's Included section
-  - FAQ section with 5 expandable questions
-  - Related products section
+  - "Send Product Enquiry" button when both COD and online payment disabled
+  - Uses admin-defined content or intelligent defaults
+- **Product Card Hover Icons** - Wishlist (heart), Quick View (eye), Add to Cart always visible on hover
 
 ### Integrations
 - Stripe Payment (Test Mode) - sk_test_emergent
