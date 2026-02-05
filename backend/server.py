@@ -274,18 +274,19 @@ async def send_order_email(order: dict, to_admin: bool = False):
     html_content = f"""
     <html>
     <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(135deg, #0a1628 0%, #1a2744 100%); padding: 20px; text-align: center;">
+        <div style="background: linear-gradient(135deg, #1e3a5f 0%, #2a4a70 100%); padding: 20px; text-align: center;">
             <h1 style="color: #d4af37; margin: 0;">Grand Palace General Trading</h1>
             <p style="color: #fff; margin: 5px 0;">Quality Building Materials</p>
         </div>
         
         <div style="padding: 20px;">
-            <h2 style="color: #0a1628;">Order #{order['order_number']}</h2>
+            {payment_disabled_notice}
+            <h2 style="color: #1e3a5f;">Order #{order['order_number']}</h2>
             <p><strong>Date:</strong> {order.get('created_at', '')}</p>
             <p><strong>Status:</strong> {order.get('status', 'pending').upper()}</p>
             <p><strong>Payment Method:</strong> {order.get('payment_method', 'card').upper()}</p>
             
-            <h3 style="color: #0a1628; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Order Items</h3>
+            <h3 style="color: #1e3a5f; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Order Items</h3>
             <table style="width: 100%; border-collapse: collapse;">
                 <thead>
                     <tr style="background: #f5f5f5;">
