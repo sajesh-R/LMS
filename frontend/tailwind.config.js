@@ -54,9 +54,9 @@ module.exports = {
 				'5': 'hsl(var(--chart-5))'
 			},
 			navy: {
-				DEFAULT: '#0a1628',
-				dark: '#060d18',
-				light: '#1a2744'
+				DEFAULT: '#1e3a5f',
+				dark: '#152a45',
+				light: '#2a4a70'
 			},
 			gold: {
 				DEFAULT: '#d4af37',
