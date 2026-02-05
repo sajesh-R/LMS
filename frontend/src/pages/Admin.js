@@ -71,7 +71,7 @@ export const AdminProducts = () => {
         toast.success('Product created');
       }
       setShowForm(false); setEditingProduct(null); fetchProducts();
-      setFormData({ name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false });
+      setFormData({ name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false, highlights: '', specifications: '', box_contents: '', faqs: '' });
     } catch (e) { toast.error(e.response?.data?.detail || 'Failed to save product'); }
   };
 
@@ -81,7 +81,11 @@ export const AdminProducts = () => {
       name: product.name, description: product.description, price: product.price?.toString(),
       offer_price: product.offer_price?.toString() || '', category_id: product.category_id,
       sku: product.sku, stock: product.stock?.toString(), brand: product.brand || '',
-      images: product.images?.join(', ') || '', is_active: product.is_active, is_featured: product.is_featured
+      images: product.images?.join(',') || '', is_active: product.is_active, is_featured: product.is_featured,
+      highlights: product.highlights?.join('\n') || '',
+      specifications: product.specifications ? Object.entries(product.specifications).map(([k,v]) => `${k}: ${v}`).join('\n') : '',
+      box_contents: product.box_contents?.join('\n') || '',
+      faqs: product.faqs ? product.faqs.map(f => `Q: ${f.q}\nA: ${f.a}`).join('\n\n') : ''
     });
     setShowForm(true);
   };
