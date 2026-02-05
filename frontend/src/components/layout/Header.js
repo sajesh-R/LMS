@@ -4,7 +4,7 @@ import { useApp } from '@/context/AppContext';
 import { 
   ShoppingCart, User, Menu, Search, LayoutDashboard, Phone, Mail, MapPin,
   ChevronDown, Droplets, Zap, Lightbulb, Shield, Wrench, Pipette, 
-  Paintbrush, Hammer, Package, ArrowRight, X, Home, Settings, Tag
+  Paintbrush, Hammer, Package, ArrowRight, X, Home, Settings, Tag, ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,12 +17,104 @@ const iconMap = {
   Home: Home, Settings: Settings, Tag: Tag
 };
 
-// Mega Menu Component - Full size with hover category details
+// Subcategories data for each category
+const subcategoriesData = {
+  'Sanitaryware': ['Water Closet', 'Wash Basin', 'Urinal', 'Angle Valve', 'Towel Rod', 'Shower Head', 'Health Faucet Kit', 'Water Heater', 'Bathtub', 'Sensor Mixer', 'SS WC Pan', 'Soap Holder'],
+  'Electrical': ['Cable', 'Wire', 'PVC Conduit', 'Switch', 'Socket', 'Isolator', 'Insulation Tape', 'Clamp Meter', 'Glands and Lugs', 'Junction Box', 'DB Box', 'Tester'],
+  'Lightings': ['Chandelier', 'Spot Light', 'LED Strip Light', 'Wall Light', 'Ceiling Light', 'Flood Light', 'Tube Light', 'Outdoor Lighting'],
+  'Safety': ['Fire Extinguishers', 'Fire Hose and Cabinet', 'Sprinklers', 'Fire Blanket', 'Fire Alarm', 'Smoke Detectors', 'Gas Detectors', 'Emergency Light', 'Exit Light'],
+  'Tools': ['Drilling Machine', 'Angle Grinder', 'Jack Hammer', 'Pipe Wrench', 'Spanner Set', 'Marble Cutter', 'Spirit Level', 'Measuring Tape', 'Hammer', 'Pliers Set', 'Screwdriver Set', 'Toolbox'],
+  'Plumbing': ['Pipes', 'Fittings', 'Valves', 'Taps', 'Water Tanks', 'Pumps', 'Drainage', 'Septic Systems'],
+  'Paints': ['Interior Paint', 'Exterior Paint', 'Wood Paint', 'Metal Paint', 'Primers', 'Varnish', 'Thinner', 'Paint Brushes'],
+  'Hardware': ['Nuts & Bolts', 'Screws', 'Hinges', 'Locks', 'Door Handles', 'Brackets', 'Chains', 'Wire Rope']
+};
+
+// Category Dropdown Component
+const CategoryDropdown = ({ category, onClose }) => {
+  const subcategories = subcategoriesData[category.name] || [];
+  const IconComponent = iconMap[category.icon] || Package;
+  
+  // Split subcategories into two columns
+  const midPoint = Math.ceil(subcategories.length / 2);
+  const leftColumn = subcategories.slice(0, midPoint);
+  const rightColumn = subcategories.slice(midPoint);
+
+  return (
+    <div 
+      className="absolute left-0 top-full bg-white shadow-xl rounded-b-lg z-50 min-w-[400px]"
+      style={{ animation: 'megaMenuFadeIn 0.15s ease-out' }}
+    >
+      {/* Category Header */}
+      <div className="flex items-center gap-4 p-4 border-b border-gray-100">
+        <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
+          <img 
+            src={category.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=200"} 
+            alt={category.name}
+            className="w-full h-full object-cover"
+          />
+        </div>
+        <div>
+          <h3 className="text-lg font-bold text-navy">{category.name}</h3>
+          <p className="text-sm text-gray-500">{category.product_count || 12} items</p>
+        </div>
+      </div>
+
+      {/* Subcategories Grid */}
+      <div className="p-4">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+          <div className="space-y-3">
+            {leftColumn.map((sub, index) => (
+              <Link
+                key={index}
+                to={`/products?category=${category.id}&subcategory=${encodeURIComponent(sub)}`}
+                onClick={onClose}
+                className="block text-gray-600 hover:text-gold transition-colors text-sm"
+              >
+                {sub}
+              </Link>
+            ))}
+          </div>
+          <div className="space-y-3">
+            {rightColumn.map((sub, index) => (
+              <Link
+                key={index}
+                to={`/products?category=${category.id}&subcategory=${encodeURIComponent(sub)}`}
+                onClick={onClose}
+                className="block text-gray-600 hover:text-gold transition-colors text-sm"
+              >
+                {sub}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* View All Link */}
+      <div className="px-4 pb-4 pt-2 border-t border-gray-100">
+        <Link
+          to={`/products?category=${category.id}`}
+          onClick={onClose}
+          className="flex items-center gap-1 text-gold hover:text-gold-dark font-semibold text-sm transition-colors"
+        >
+          View All {category.name}
+          <ChevronRight className="h-4 w-4" />
+        </Link>
+      </div>
+    </div>
+  );
+};
+
+// All Categories Mega Menu Component
 const MegaMenu = ({ categories, onClose }) => {
   const [activeCategory, setActiveCategory] = useState(categories[0]?.id || null);
   
   const activeCat = categories.find(c => c.id === activeCategory);
   const IconComponent = activeCat ? (iconMap[activeCat.icon] || Package) : Package;
+  const subcategories = activeCat ? (subcategoriesData[activeCat.name] || []) : [];
+  
+  const midPoint = Math.ceil(subcategories.length / 2);
+  const leftColumn = subcategories.slice(0, midPoint);
+  const rightColumn = subcategories.slice(midPoint);
 
   return (
     <div 
@@ -36,97 +128,92 @@ const MegaMenu = ({ categories, onClose }) => {
           {categories.map((cat) => {
             const CatIcon = iconMap[cat.icon] || Package;
             return (
-              <Link
+              <div
                 key={cat.id}
-                to={`/products?category=${cat.id}`}
-                onClick={onClose}
                 onMouseEnter={() => setActiveCategory(cat.id)}
-                className={`flex items-center gap-3 px-4 py-3 transition-all ${
+                className={`flex items-center gap-3 px-4 py-3 transition-all cursor-pointer ${
                   activeCategory === cat.id 
                     ? 'bg-navy text-white' 
                     : 'text-navy hover:bg-gray-50'
                 }`}
-                data-testid={`mega-menu-category-${cat.name.toLowerCase()}`}
               >
                 <CatIcon className={`h-4 w-4 flex-shrink-0 ${activeCategory === cat.id ? 'text-gold' : 'text-gold'}`} />
                 <span className="text-sm font-medium">{cat.name}</span>
-              </Link>
+                <ChevronRight className={`h-3 w-3 ml-auto ${activeCategory === cat.id ? 'text-gold' : 'text-gray-400'}`} />
+              </div>
             );
           })}
-          <div className="mt-4 px-4 space-y-2">
-            <Link 
-              to="/products" 
-              onClick={onClose}
-              className="flex items-center gap-2 bg-gold hover:bg-gold-dark text-navy-dark font-semibold px-4 py-2.5 rounded text-sm transition-all w-full"
-            >
-              Explore Tools <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link 
-              to="/contact" 
-              onClick={onClose}
-              className="flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-navy font-semibold px-4 py-2.5 rounded text-sm transition-all w-full"
-            >
-              Contact Us
-            </Link>
-          </div>
         </div>
 
-        {/* Category Details - Right Side (Changes on hover) */}
-        <div className="flex-1 p-6">
-          <h3 className="text-lg font-bold text-navy mb-4">Popular Categories</h3>
-          
-          {activeCat && (
-            <div className="grid grid-cols-4 gap-4">
-              {/* Active Category - Large Featured Card */}
-              <div className="col-span-1">
-                <Link
-                  to={`/products?category=${activeCat.id}`}
-                  onClick={onClose}
-                  className="group relative aspect-square rounded-xl overflow-hidden block"
-                >
-                  <img 
-                    src={activeCat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
-                    alt={activeCat.name}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/90 via-navy-dark/40 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4">
-                    <div className="flex items-center gap-2 text-gold mb-1">
-                      <IconComponent className="h-5 w-5" />
-                    </div>
-                    <h4 className="text-white font-bold text-lg">{activeCat.name}</h4>
-                    <p className="text-gold text-sm">{activeCat.product_count || 0} Products</p>
-                  </div>
-                </Link>
+        {/* Category Details - Right Side */}
+        {activeCat && (
+          <div className="flex-1 p-6">
+            {/* Category Header */}
+            <div className="flex items-center gap-4 pb-4 border-b border-gray-100 mb-4">
+              <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
+                <img 
+                  src={activeCat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=200"} 
+                  alt={activeCat.name}
+                  className="w-full h-full object-cover"
+                />
               </div>
-
-              {/* Other Categories Grid */}
-              <div className="col-span-3 grid grid-cols-3 gap-4">
-                {categories.filter(c => c.id !== activeCat.id).slice(0, 6).map((cat) => (
-                  <Link
-                    key={cat.id}
-                    to={`/products?category=${cat.id}`}
-                    onClick={onClose}
-                    onMouseEnter={() => setActiveCategory(cat.id)}
-                    className="group relative aspect-[4/3] rounded-lg overflow-hidden"
-                  >
-                    <img 
-                      src={cat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
-                      alt={cat.name}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/80 via-navy-dark/20 to-transparent" />
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <h4 className="text-white font-semibold text-sm">{cat.name}</h4>
-                      <p className="text-gold text-xs">{cat.product_count || 0} Products</p>
-                    </div>
-                  </Link>
-                ))}
+              <div>
+                <h3 className="text-xl font-bold text-navy">{activeCat.name}</h3>
+                <p className="text-gray-500">{activeCat.product_count || 12} items</p>
               </div>
             </div>
-          )}
-        </div>
+
+            {/* Subcategories Grid */}
+            <div className="grid grid-cols-4 gap-x-8 gap-y-4 mb-6">
+              {subcategories.map((sub, index) => (
+                <Link
+                  key={index}
+                  to={`/products?category=${activeCat.id}&subcategory=${encodeURIComponent(sub)}`}
+                  onClick={onClose}
+                  className="text-gray-600 hover:text-gold transition-colors text-sm"
+                >
+                  {sub}
+                </Link>
+              ))}
+            </div>
+
+            {/* View All Link */}
+            <Link
+              to={`/products?category=${activeCat.id}`}
+              onClick={onClose}
+              className="inline-flex items-center gap-1 text-gold hover:text-gold-dark font-semibold transition-colors"
+            >
+              View All {activeCat.name}
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+        )}
       </div>
+    </div>
+  );
+};
+
+// Navigation Item with Dropdown
+const NavItemWithDropdown = ({ category, isActive, onMouseEnter, onMouseLeave, showDropdown }) => {
+  return (
+    <div 
+      className="relative"
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
+      <Link 
+        to={`/products?category=${category.id}`}
+        className={`flex items-center gap-1 transition-colors px-3 py-4 text-sm font-medium ${
+          isActive ? 'text-gold' : 'text-white hover:text-gold'
+        }`}
+      >
+        {category.name}
+        <ChevronDown className={`h-3 w-3 transition-transform ${isActive ? 'rotate-180 text-gold' : ''}`} />
+      </Link>
+      
+      {showDropdown && (
+        <CategoryDropdown category={category} onClose={onMouseLeave} />
+      )}
     </div>
   );
 };
@@ -136,6 +223,7 @@ const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState(null);
   const navigate = useNavigate();
 
   const handleSearch = (e) => {
@@ -185,7 +273,7 @@ const Header = () => {
               </div>
             </Link>
 
-            {/* Search Bar - White with border */}
+            {/* Search Bar */}
             <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-2xl mx-6">
               <div className="relative w-full">
                 <Input
@@ -261,7 +349,7 @@ const Header = () => {
               {/* All Categories with Mega Menu */}
               <li 
                 className="relative"
-                onMouseEnter={() => setMegaMenuOpen(true)}
+                onMouseEnter={() => { setMegaMenuOpen(true); setActiveDropdown(null); }}
                 onMouseLeave={() => setMegaMenuOpen(false)}
               >
                 <button 
@@ -273,24 +361,21 @@ const Header = () => {
                   <ChevronDown className={`h-4 w-4 transition-transform ${megaMenuOpen ? 'rotate-180' : ''}`} />
                 </button>
                 
-                {/* Mega Menu Dropdown */}
                 {megaMenuOpen && categories.length > 0 && (
                   <MegaMenu categories={categories} onClose={() => setMegaMenuOpen(false)} />
                 )}
               </li>
 
-              {/* Category Quick Links */}
-              {categories.slice(0, 6).map(cat => (
-                <li key={cat.id}>
-                  <Link 
-                    to={`/products?category=${cat.id}`} 
-                    className="flex items-center gap-1 text-white hover:text-gold transition-colors px-3 py-4 text-sm" 
-                    data-testid={`nav-category-${cat.name.toLowerCase()}`}
-                  >
-                    {cat.name}
-                    <ChevronDown className="h-3 w-3 opacity-60" />
-                  </Link>
-                </li>
+              {/* Individual Category Dropdowns */}
+              {categories.slice(0, 6).map((cat) => (
+                <NavItemWithDropdown
+                  key={cat.id}
+                  category={cat}
+                  isActive={activeDropdown === cat.id}
+                  onMouseEnter={() => { setActiveDropdown(cat.id); setMegaMenuOpen(false); }}
+                  onMouseLeave={() => setActiveDropdown(null)}
+                  showDropdown={activeDropdown === cat.id}
+                />
               ))}
 
               <li>
@@ -299,7 +384,7 @@ const Header = () => {
                   className="text-gold hover:text-gold-light transition-colors font-medium px-3 py-4 inline-flex items-center gap-1 text-sm" 
                   data-testid="nav-more"
                 >
-                  More <ChevronDown className="h-3 w-3" />
+                  More <ChevronRight className="h-3 w-3" />
                 </Link>
               </li>
             </ul>
