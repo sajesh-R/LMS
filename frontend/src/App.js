@@ -8,7 +8,7 @@ import {
   Truck, Shield, Headphones, RefreshCw, Award, CreditCard,
   Droplets, Zap, Lightbulb, Wrench, Pipette, Paintbrush, Hammer,
   Minus, Plus, Trash2, Package, Grid, List, Check, AlertCircle, Loader2, X,
-  FileText, Settings, LayoutDashboard, MapPin, Mail
+  FileText, Settings, LayoutDashboard, MapPin, Mail, MessageSquare, Send
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
