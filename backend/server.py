@@ -707,6 +707,110 @@ async def delete_product(product_id: str, admin: dict = Depends(require_admin)):
     
     return {"message": "Product deleted"}
 
+# ==================== PRODUCT ENQUIRY ====================
+
+class ProductEnquiry(BaseModel):
+    product_id: str
+    customer_name: str
+    customer_email: str
+    customer_phone: str
+    message: Optional[str] = None
+    quantity: int = 1
+
+@api_router.post("/enquiry")
+async def submit_product_enquiry(enquiry: ProductEnquiry):
+    """Submit a product enquiry when payment is disabled"""
+    product = await db.products.find_one({"id": enquiry.product_id}, {"_id": 0})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    settings = await get_settings()
+    
+    # Create enquiry record
+    enquiry_doc = {
+        "id": str(uuid.uuid4()),
+        "product_id": enquiry.product_id,
+        "product_name": product.get("name"),
+        "product_sku": product.get("sku"),
+        "product_price": product.get("offer_price") or product.get("price"),
+        "quantity": enquiry.quantity,
+        "customer_name": enquiry.customer_name,
+        "customer_email": enquiry.customer_email,
+        "customer_phone": enquiry.customer_phone,
+        "message": enquiry.message,
+        "status": "new",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.enquiries.insert_one(enquiry_doc)
+    
+    # Send email to admin
+    admin_email = settings.get("admin_notification_email") or ADMIN_EMAIL
+    if SENDGRID_API_KEY and admin_email:
+        try:
+            html_content = f"""
+            <html>
+            <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <div style="background: linear-gradient(135deg, #1e3a5f 0%, #2a4a70 100%); padding: 20px; text-align: center;">
+                    <h1 style="color: #d4af37; margin: 0;">New Product Enquiry</h1>
+                </div>
+                <div style="padding: 20px;">
+                    <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
+                        <strong style="color: #856404;">Action Required</strong>
+                        <p style="color: #856404; margin: 5px 0 0;">A customer has submitted an enquiry for a product. Please contact them to complete the order.</p>
+                    </div>
+                    
+                    <h3 style="color: #1e3a5f; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Product Details</h3>
+                    <table style="width: 100%; margin-bottom: 20px;">
+                        <tr><td><strong>Product:</strong></td><td>{product.get('name')}</td></tr>
+                        <tr><td><strong>SKU:</strong></td><td>{product.get('sku')}</td></tr>
+                        <tr><td><strong>Price:</strong></td><td>AED {product.get('offer_price') or product.get('price')}</td></tr>
+                        <tr><td><strong>Quantity:</strong></td><td>{enquiry.quantity}</td></tr>
+                    </table>
+                    
+                    <h3 style="color: #1e3a5f; border-bottom: 2px solid #d4af37; padding-bottom: 5px;">Customer Details</h3>
+                    <table style="width: 100%; margin-bottom: 20px;">
+                        <tr><td><strong>Name:</strong></td><td>{enquiry.customer_name}</td></tr>
+                        <tr><td><strong>Email:</strong></td><td>{enquiry.customer_email}</td></tr>
+                        <tr><td><strong>Phone:</strong></td><td>{enquiry.customer_phone}</td></tr>
+                        <tr><td><strong>Message:</strong></td><td>{enquiry.message or 'No message'}</td></tr>
+                    </table>
+                </div>
+            </body>
+            </html>
+            """
+            
+            message = Mail(
+                from_email=FROM_EMAIL,
+                to_emails=admin_email,
+                subject=f"Product Enquiry: {product.get('name')} - {enquiry.customer_name}",
+                html_content=html_content
+            )
+            sg = SendGridAPIClient(SENDGRID_API_KEY)
+            sg.send(message)
+        except Exception as e:
+            logger.error(f"Failed to send enquiry email: {e}")
+    
+    return {"message": "Enquiry submitted successfully", "enquiry_id": enquiry_doc["id"]}
+
+@api_router.get("/enquiries")
+async def get_enquiries(admin: dict = Depends(require_admin), status: Optional[str] = None):
+    """Get all product enquiries (admin only)"""
+    query = {}
+    if status:
+        query["status"] = status
+    
+    enquiries = await db.enquiries.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"enquiries": enquiries}
+
+@api_router.put("/enquiries/{enquiry_id}")
+async def update_enquiry_status(enquiry_id: str, status: str, admin: dict = Depends(require_admin)):
+    """Update enquiry status"""
+    result = await db.enquiries.update_one({"id": enquiry_id}, {"$set": {"status": status}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Enquiry not found")
+    return {"message": "Enquiry updated"}
+
 # ==================== CART ROUTES ====================
 
 @api_router.get("/cart")
