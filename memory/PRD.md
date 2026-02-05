@@ -100,8 +100,27 @@
 - **Mega Menu Implementation** - Hover-activated dropdown menu with:
   - Left panel: Category list with icons and CTA buttons (Explore Tools, Contact Us)
   - Right panel: "Popular Categories" grid with 6 category images
+  - Individual category dropdowns with 2-column subcategory lists
+- **Navigation Categories**: Sanitaryware, Electrical, Lightings, Safety, Tools, Hardware (replaced Plumbing)
+- **Hardware Subcategories**: SS Bolt and Nut, Hinges, Anchor Bolt, Masking Tape, Teflon Tape, Adhesive, Ladder, Platform Trolley, Pallet Trolley, Chain Block, Silicon Gun, Rubber Gasket, Fly Net Screen, Door Lock, Door Handle, Door Closer
 - Golden borders on navigation (top and bottom)
 - Slate blue/Gold color theme matching reference design
+
+### Admin Features (Feb 2026)
+- **Payment Gateway Toggle** - Admin can enable/disable Stripe payments
+  - When disabled: Orders emailed to admin notification email for manual processing
+  - Visual ENABLED/DISABLED badge in settings
+- **Admin Notification Email** - Configurable email for order notifications (default: ajith@lenokinfotech)
+- **Image Upload** - Admin can upload product images via:
+  - File upload (drag & drop or click)
+  - Paste image URL
+- **Enhanced Product Detail Page** with UAE-market features:
+  - Trust badges (Free Delivery, Secure Payment, Authentic Product, After-Sales Support)
+  - Product highlights (6 benefit-focused bullet points)
+  - Tabbed content (Description, Specifications, Delivery)
+  - What's Included section
+  - FAQ section with 5 expandable questions
+  - Related products section
 
 ### Integrations
 - Stripe Payment (Test Mode) - sk_test_emergent
