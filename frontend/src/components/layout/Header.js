@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import { 
-  ShoppingCart, User, Menu, Search, LayoutDashboard, Phone, Mail, 
+  ShoppingCart, User, Menu, Search, LayoutDashboard, Phone, Mail, MapPin,
   ChevronDown, Droplets, Zap, Lightbulb, Shield, Wrench, Pipette, 
-  Paintbrush, Hammer, Package, ArrowRight, X
+  Paintbrush, Hammer, Package, ArrowRight, X, Home, Settings, Tag
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,25 +13,21 @@ import { Separator } from '@/components/ui/separator';
 
 const iconMap = {
   Droplets: Droplets, Zap: Zap, Lightbulb: Lightbulb, Shield: Shield,
-  Wrench: Wrench, Pipette: Pipette, Paintbrush: Paintbrush, Hammer: Hammer
+  Wrench: Wrench, Pipette: Pipette, Paintbrush: Paintbrush, Hammer: Hammer,
+  Home: Home, Settings: Settings, Tag: Tag
 };
 
-// Mega Menu Component
+// Mega Menu Component - Updated to match reference with Popular Categories grid
 const MegaMenu = ({ categories, onClose }) => {
-  const [activeCategory, setActiveCategory] = useState(categories[0]?.id || null);
-  
-  const activeCat = categories.find(c => c.id === activeCategory);
-  const IconComponent = activeCat ? (iconMap[activeCat.icon] || Package) : Package;
-
   return (
     <div 
-      className="absolute left-1/2 -translate-x-1/2 top-full w-[1100px] bg-white shadow-2xl border-t-4 border-gold z-50 rounded-b-xl overflow-hidden"
+      className="absolute left-0 top-full w-screen bg-white shadow-2xl z-50"
       style={{ animation: 'megaMenuFadeIn 0.2s ease-out' }}
       data-testid="mega-menu"
     >
-      <div className="flex">
+      <div className="container mx-auto flex">
         {/* Categories List - Left Side */}
-        <div className="w-56 bg-navy-dark py-2 flex-shrink-0">
+        <div className="w-48 bg-white border-r border-gray-200 py-4 flex-shrink-0">
           {categories.map((cat) => {
             const CatIcon = iconMap[cat.icon] || Package;
             return (
@@ -39,125 +35,56 @@ const MegaMenu = ({ categories, onClose }) => {
                 key={cat.id}
                 to={`/products?category=${cat.id}`}
                 onClick={onClose}
-                onMouseEnter={() => setActiveCategory(cat.id)}
-                className={`flex items-center gap-3 px-5 py-3 transition-all ${
-                  activeCategory === cat.id 
-                    ? 'bg-gold text-navy-dark' 
-                    : 'text-white hover:bg-navy-light'
-                }`}
+                className="flex items-center gap-3 px-4 py-3 text-navy hover:bg-gray-50 hover:text-gold transition-all"
                 data-testid={`mega-menu-category-${cat.name.toLowerCase()}`}
               >
-                <CatIcon className="h-4 w-4 flex-shrink-0" />
-                <span className="font-medium text-sm">{cat.name}</span>
-                <ChevronDown className={`h-3 w-3 ml-auto transform -rotate-90 flex-shrink-0 ${activeCategory === cat.id ? 'text-navy-dark' : 'text-gold'}`} />
+                <CatIcon className="h-4 w-4 text-gold flex-shrink-0" />
+                <span className="text-sm">{cat.name}</span>
               </Link>
             );
           })}
+          <div className="mt-4 px-4 space-y-2">
+            <Link 
+              to="/products" 
+              onClick={onClose}
+              className="flex items-center gap-2 bg-gold hover:bg-gold-dark text-navy-dark font-semibold px-4 py-2.5 rounded text-sm transition-all w-full"
+            >
+              Explore Tools <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link 
+              to="/contact" 
+              onClick={onClose}
+              className="flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-navy font-semibold px-4 py-2.5 rounded text-sm transition-all w-full"
+            >
+              Contact Us
+            </Link>
+          </div>
         </div>
 
-        {/* Category Details - Right Side */}
-        <div className="flex-1 p-6 bg-gradient-to-br from-white to-gray-50">
-          {activeCat && (
-            <div className="flex gap-6">
-              {/* Featured Image */}
-              <div className="w-48 flex-shrink-0">
-                <div className="relative aspect-square rounded-xl overflow-hidden group shadow-lg">
-                  <img 
-                    src={activeCat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
-                    alt={activeCat.name}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/90 via-navy-dark/30 to-transparent" />
-                  <div className="absolute bottom-3 left-3 right-3">
-                    <div className="flex items-center gap-2 text-gold mb-1">
-                      <IconComponent className="h-4 w-4" />
-                    </div>
-                    <h3 className="text-base font-bold text-white">{activeCat.name}</h3>
-                    <p className="text-white/80 text-xs mt-0.5">{activeCat.product_count || 0} Products</p>
-                  </div>
+        {/* Popular Categories - Right Side with Image Grid */}
+        <div className="flex-1 p-6">
+          <h3 className="text-lg font-bold text-navy mb-4">Popular Categories</h3>
+          <div className="grid grid-cols-3 gap-4">
+            {categories.slice(0, 6).map((cat) => (
+              <Link
+                key={cat.id}
+                to={`/products?category=${cat.id}`}
+                onClick={onClose}
+                className="group relative aspect-[4/3] rounded-lg overflow-hidden"
+              >
+                <img 
+                  src={cat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
+                  alt={cat.name}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/80 via-navy-dark/20 to-transparent" />
+                <div className="absolute bottom-3 left-3 right-3">
+                  <h4 className="text-white font-semibold text-sm">{cat.name}</h4>
+                  <p className="text-gold text-xs">{cat.product_count || 0} Products</p>
                 </div>
-              </div>
-
-              {/* Links Section */}
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-200">
-                  <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center">
-                    <IconComponent className="h-5 w-5 text-gold" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-navy">{activeCat.name}</h3>
-                    <p className="text-muted-foreground text-xs">Explore our complete range</p>
-                  </div>
-                </div>
-                
-                {/* Quick Links Grid */}
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <Link 
-                    to={`/products?category=${activeCat.id}`} 
-                    onClick={onClose}
-                    className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-gold hover:bg-gold/5 transition-all group"
-                  >
-                    <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20 flex-shrink-0">
-                      <Package className="h-4 w-4 text-gold" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-sm text-navy group-hover:text-gold">All {activeCat.name}</p>
-                      <p className="text-xs text-muted-foreground">{activeCat.product_count || 0} items</p>
-                    </div>
-                  </Link>
-                  <Link 
-                    to={`/products?category=${activeCat.id}&sort=price_asc`} 
-                    onClick={onClose}
-                    className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-gold hover:bg-gold/5 transition-all group"
-                  >
-                    <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20 flex-shrink-0">
-                      <ArrowRight className="h-4 w-4 text-gold" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-sm text-navy group-hover:text-gold">Budget Friendly</p>
-                      <p className="text-xs text-muted-foreground">Price: Low to High</p>
-                    </div>
-                  </Link>
-                  <Link 
-                    to={`/products?category=${activeCat.id}&sort=created_at`} 
-                    onClick={onClose}
-                    className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-gold hover:bg-gold/5 transition-all group"
-                  >
-                    <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20 flex-shrink-0">
-                      <Shield className="h-4 w-4 text-gold" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-sm text-navy group-hover:text-gold">New Arrivals</p>
-                      <p className="text-xs text-muted-foreground">Latest products</p>
-                    </div>
-                  </Link>
-                  <Link 
-                    to={`/products?category=${activeCat.id}&featured=true`} 
-                    onClick={onClose}
-                    className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-gold hover:bg-gold/5 transition-all group"
-                  >
-                    <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20 flex-shrink-0">
-                      <Zap className="h-4 w-4 text-gold" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-sm text-navy group-hover:text-gold">Best Sellers</p>
-                      <p className="text-xs text-muted-foreground">Most popular</p>
-                    </div>
-                  </Link>
-                </div>
-
-                {/* View All Button */}
-                <Link 
-                  to={`/products?category=${activeCat.id}`}
-                  onClick={onClose}
-                  className="inline-flex items-center gap-2 bg-gold hover:bg-gold-dark text-navy-dark font-bold px-5 py-2.5 rounded-lg transition-all text-sm"
-                >
-                  Shop All {activeCat.name}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          )}
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -183,68 +110,70 @@ const Header = () => {
 
   return (
     <header className="sticky top-0 z-50">
-      <div className="h-1 gold-border-animate" />
-      
-      {/* Top Bar */}
-      <div className="bg-navy-dark text-white py-2">
+      {/* Top Bar - Navy with contact info */}
+      <div className="bg-navy text-white py-2">
         <div className="container mx-auto px-4 flex justify-between items-center text-sm">
-          <div className="flex items-center gap-4">
-            <a href="tel:+97144567890" className="flex items-center gap-1 hover:text-gold transition-colors">
-              <Phone className="h-3 w-3" /> +971 4 456 7890
+          <div className="flex items-center gap-6">
+            <a href="tel:+97144567890" className="flex items-center gap-1.5 hover:text-gold transition-colors">
+              <Phone className="h-3.5 w-3.5" /> +971 4 456 7890
             </a>
-            <a href="mailto:info@gpgt.ae" className="hidden md:flex items-center gap-1 hover:text-gold transition-colors">
-              <Mail className="h-3 w-3" /> info@gpgt.ae
+            <a href="mailto:info@grandpalace.ae" className="hidden md:flex items-center gap-1.5 hover:text-gold transition-colors">
+              <Mail className="h-3.5 w-3.5" /> info@grandpalace.ae
             </a>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-gold font-arabic text-xs">مواد بناء عالية الجودة</span>
+          <div className="hidden md:flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 text-gold" />
+            <span>Dubai, United Arab Emirates</span>
+          </div>
+          <div className="flex items-center">
+            <span className="text-gold text-sm">Free Delivery on Orders Above AED 500</span>
           </div>
         </div>
       </div>
       
-      {/* Main Header */}
-      <div className="bg-navy py-4">
+      {/* Main Header - White background */}
+      <div className="bg-white py-4 shadow-sm">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-6">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-2" data-testid="logo-link">
-              <div className="text-2xl font-bold text-gold">GPGT</div>
-              <div className="hidden md:block text-white text-xs leading-tight">
-                <div>Grand Palace</div>
-                <div className="text-gold/80">General Trading</div>
+            <Link to="/" className="flex items-center gap-3" data-testid="logo-link">
+              <div className="flex flex-col items-center">
+                <div className="text-navy text-3xl font-bold tracking-tight">
+                  <span className="text-gold">G</span>RAND <span className="text-gold">P</span>ALACE
+                </div>
+                <div className="text-navy text-xs tracking-[0.3em] -mt-1">GENERAL TRADING L.L.C</div>
               </div>
             </Link>
 
-            {/* Search Bar */}
-            <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-xl mx-4">
+            {/* Search Bar - White with border */}
+            <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-2xl mx-6">
               <div className="relative w-full">
                 <Input
                   type="text"
-                  placeholder="Search products..."
+                  placeholder="Search products, categories, brands..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-navy-light border-navy-light text-white placeholder:text-gray-400 pr-10"
+                  className="w-full bg-white border-2 border-gray-200 rounded-lg pr-12 h-12 text-navy placeholder:text-gray-400 focus:border-gold"
                   data-testid="search-input"
                 />
-                <Button type="submit" size="sm" className="absolute right-1 top-1/2 -translate-y-1/2 bg-gold hover:bg-gold-dark text-navy-dark">
-                  <Search className="h-4 w-4" />
+                <Button type="submit" className="absolute right-0 top-0 h-full bg-gold hover:bg-gold-dark text-navy-dark rounded-l-none rounded-r-lg px-4">
+                  <Search className="h-5 w-5" />
                 </Button>
               </div>
             </form>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {user ? (
-                <div className="hidden md:flex items-center gap-2">
+                <div className="hidden md:flex items-center gap-3">
                   <Link to={user.role === 'admin' ? '/admin' : '/account'}>
-                    <Button variant="ghost" className="text-white hover:text-gold hover:bg-navy-light" data-testid="account-btn">
-                      <User className="h-5 w-5 mr-1" />
-                      <span className="hidden lg:inline">{user.name?.split(' ')[0]}</span>
+                    <Button variant="ghost" className="text-navy hover:text-gold" data-testid="account-btn">
+                      <User className="h-5 w-5" />
                     </Button>
                   </Link>
                   {user.role === 'admin' && (
                     <Link to="/admin">
-                      <Button variant="ghost" className="text-gold hover:bg-navy-light" data-testid="admin-btn">
+                      <Button variant="ghost" className="text-navy hover:text-gold" data-testid="admin-btn">
                         <LayoutDashboard className="h-5 w-5" />
                       </Button>
                     </Link>
@@ -252,14 +181,14 @@ const Header = () => {
                 </div>
               ) : (
                 <Link to="/login" className="hidden md:block">
-                  <Button variant="ghost" className="text-white hover:text-gold hover:bg-navy-light" data-testid="login-btn">
-                    <User className="h-5 w-5 mr-1" /> Login
+                  <Button variant="ghost" className="text-navy hover:text-gold" data-testid="login-btn">
+                    <User className="h-5 w-5" />
                   </Button>
                 </Link>
               )}
 
               <Link to="/cart" className="relative" data-testid="cart-link">
-                <Button variant="ghost" className="text-white hover:text-gold hover:bg-navy-light">
+                <Button variant="ghost" className="text-navy hover:text-gold">
                   <ShoppingCart className="h-5 w-5" />
                   {cartItemCount > 0 && (
                     <span className="absolute -top-1 -right-1 bg-gold text-navy-dark text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
@@ -269,79 +198,81 @@ const Header = () => {
                 </Button>
               </Link>
 
-              <Button variant="ghost" className="md:hidden text-white" onClick={() => setMobileMenuOpen(true)} data-testid="mobile-menu-btn">
+              {/* Get Quote Button */}
+              <Link to="/contact" className="hidden md:block">
+                <Button className="bg-gold hover:bg-gold-dark text-navy-dark font-bold px-6 h-11 rounded shadow-lg">
+                  Get Quote
+                </Button>
+              </Link>
+
+              <Button variant="ghost" className="md:hidden text-navy" onClick={() => setMobileMenuOpen(true)} data-testid="mobile-menu-btn">
                 <Menu className="h-6 w-6" />
               </Button>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Gold Border */}
-      <div className="h-[2px] bg-gold" />
       
-      {/* Main Navigation with Mega Menu */}
-      <nav className="bg-navy-light relative">
+      {/* Main Navigation - Navy background */}
+      <nav className="bg-navy relative">
         <div className="container mx-auto px-4">
-          <ul className="hidden md:flex items-center justify-center">
-            <li>
-              <Link 
-                to="/" 
-                className="text-white hover:text-gold transition-colors font-medium px-4 py-4 inline-block" 
-                data-testid="nav-home"
+          <div className="flex items-center justify-between">
+            <ul className="hidden md:flex items-center">
+              {/* All Categories with Mega Menu */}
+              <li 
+                className="relative"
+                onMouseEnter={() => setMegaMenuOpen(true)}
+                onMouseLeave={() => setMegaMenuOpen(false)}
               >
-                Home
-              </Link>
-            </li>
-            
-            {/* Products with Mega Menu */}
-            <li 
-              className="relative"
-              onMouseEnter={() => setMegaMenuOpen(true)}
-              onMouseLeave={() => setMegaMenuOpen(false)}
-            >
-              <button 
-                className={`flex items-center gap-1 text-white hover:text-gold transition-colors font-medium px-4 py-4 ${megaMenuOpen ? 'text-gold' : ''}`}
-                data-testid="nav-products-mega"
-              >
-                Products
-                <ChevronDown className={`h-4 w-4 transition-transform ${megaMenuOpen ? 'rotate-180 text-gold' : ''}`} />
-              </button>
-              
-              {/* Mega Menu Dropdown */}
-              {megaMenuOpen && categories.length > 0 && (
-                <MegaMenu categories={categories} onClose={() => setMegaMenuOpen(false)} />
-              )}
-            </li>
-
-            {/* Category Quick Links */}
-            {categories.slice(0, 4).map(cat => (
-              <li key={cat.id}>
-                <Link 
-                  to={`/products?category=${cat.id}`} 
-                  className="text-white hover:text-gold transition-colors px-4 py-4 inline-block" 
-                  data-testid={`nav-category-${cat.name.toLowerCase()}`}
+                <button 
+                  className={`flex items-center gap-2 text-white hover:text-gold transition-colors font-medium px-4 py-4 ${megaMenuOpen ? 'text-gold bg-navy-dark' : ''}`}
+                  data-testid="nav-all-categories"
                 >
-                  {cat.name}
+                  <Menu className="h-4 w-4" />
+                  All Categories
+                  <ChevronDown className={`h-4 w-4 transition-transform ${megaMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+                
+                {/* Mega Menu Dropdown */}
+                {megaMenuOpen && categories.length > 0 && (
+                  <MegaMenu categories={categories} onClose={() => setMegaMenuOpen(false)} />
+                )}
+              </li>
+
+              {/* Category Quick Links */}
+              {categories.slice(0, 6).map(cat => (
+                <li key={cat.id}>
+                  <Link 
+                    to={`/products?category=${cat.id}`} 
+                    className="flex items-center gap-1 text-white hover:text-gold transition-colors px-3 py-4 text-sm" 
+                    data-testid={`nav-category-${cat.name.toLowerCase()}`}
+                  >
+                    {cat.name}
+                    <ChevronDown className="h-3 w-3 opacity-60" />
+                  </Link>
+                </li>
+              ))}
+
+              <li>
+                <Link 
+                  to="/products" 
+                  className="text-gold hover:text-gold-light transition-colors font-medium px-3 py-4 inline-flex items-center gap-1 text-sm" 
+                  data-testid="nav-more"
+                >
+                  More <ChevronDown className="h-3 w-3" />
                 </Link>
               </li>
-            ))}
+            </ul>
 
-            <li>
-              <Link 
-                to="/contact" 
-                className="text-white hover:text-gold transition-colors font-medium px-4 py-4 inline-block" 
-                data-testid="nav-contact"
-              >
-                Contact
-              </Link>
-            </li>
-          </ul>
+            {/* Special Offers Button */}
+            <Link to="/products?offers=true" className="hidden md:block">
+              <Button className="bg-gold hover:bg-gold-dark text-navy-dark font-bold px-6 my-2 rounded shadow-lg transform hover:scale-105 transition-transform">
+                Special Offers
+              </Button>
+            </Link>
+          </div>
         </div>
       </nav>
-      
-      {/* Bottom Gold Border */}
-      <div className="h-[2px] bg-gold" />
 
       {/* Mobile Menu */}
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -396,6 +327,14 @@ const Header = () => {
               </div>
               
               <Separator className="bg-navy-light my-4" />
+
+              <Link 
+                to="/products?offers=true" 
+                onClick={() => setMobileMenuOpen(false)} 
+                className="block py-3 px-3 text-gold hover:text-gold-light hover:bg-navy-light rounded-lg transition-colors font-semibold"
+              >
+                Special Offers
+              </Link>
               
               <Link 
                 to="/contact" 
