@@ -295,13 +295,13 @@ const Header = () => {
               {user ? (
                 <div className="hidden md:flex items-center gap-3">
                   <Link to={user.role === 'admin' ? '/admin' : '/account'}>
-                    <Button variant="ghost" className="text-navy hover:text-gold" data-testid="account-btn">
+                    <Button variant="ghost" className="text-navy hover:text-white hover:bg-gold transition-colors" data-testid="account-btn">
                       <User className="h-5 w-5" />
                     </Button>
                   </Link>
                   {user.role === 'admin' && (
                     <Link to="/admin">
-                      <Button variant="ghost" className="text-navy hover:text-gold" data-testid="admin-btn">
+                      <Button variant="ghost" className="text-navy hover:text-white hover:bg-gold transition-colors" data-testid="admin-btn">
                         <LayoutDashboard className="h-5 w-5" />
                       </Button>
                     </Link>
@@ -309,14 +309,14 @@ const Header = () => {
                 </div>
               ) : (
                 <Link to="/login" className="hidden md:block">
-                  <Button variant="ghost" className="text-navy hover:text-gold" data-testid="login-btn">
+                  <Button variant="ghost" className="text-navy hover:text-white hover:bg-gold transition-colors" data-testid="login-btn">
                     <User className="h-5 w-5" />
                   </Button>
                 </Link>
               )}
 
               <Link to="/cart" className="relative" data-testid="cart-link">
-                <Button variant="ghost" className="text-navy hover:text-gold">
+                <Button variant="ghost" className="text-navy hover:text-white hover:bg-gold transition-colors">
                   <ShoppingCart className="h-5 w-5" />
                   {cartItemCount > 0 && (
                     <span className="absolute -top-1 -right-1 bg-gold text-navy-dark text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
