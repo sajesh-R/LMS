@@ -154,109 +154,132 @@ export const AdminProducts = () => {
         <Card className="mb-6">
           <CardHeader><CardTitle>{editingProduct ? 'Edit Product' : 'Add New Product'}</CardTitle></CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-4">
-              <div className="space-y-2"><Label>Name *</Label><Input required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} /></div>
-              <div className="space-y-2"><Label>SKU *</Label><Input required value={formData.sku} onChange={(e) => setFormData({ ...formData, sku: e.target.value })} /></div>
-              <div className="space-y-2 md:col-span-2"><Label>Description *</Label><Textarea required value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} /></div>
-              <div className="space-y-2"><Label>Price (AED) *</Label><Input type="number" step="0.01" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} /></div>
-              <div className="space-y-2"><Label>Offer Price (AED)</Label><Input type="number" step="0.01" value={formData.offer_price} onChange={(e) => setFormData({ ...formData, offer_price: e.target.value })} /></div>
-              <div className="space-y-2"><Label>Category *</Label>
-                <Select value={formData.category_id} onValueChange={(v) => setFormData({ ...formData, category_id: v })}><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger><SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
-              </div>
-              <div className="space-y-2"><Label>Stock *</Label><Input type="number" required value={formData.stock} onChange={(e) => setFormData({ ...formData, stock: e.target.value })} /></div>
-              <div className="space-y-2"><Label>Brand</Label><Input value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} /></div>
-              
-              {/* Image Upload Section */}
-              <div className="space-y-2 md:col-span-2">
-                <Label>Product Images</Label>
-                <div className="border-2 border-dashed rounded-lg p-4 space-y-4">
-                  {/* Image Upload Button */}
-                  <div className="flex items-center gap-4">
-                    <input
-                      type="file"
-                      id="image-upload"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      onChange={async (e) => {
-                        const files = e.target.files;
-                        if (!files || files.length === 0) return;
-                        
-                        const uploadFormData = new FormData();
-                        for (let i = 0; i < files.length; i++) {
-                          uploadFormData.append('files', files[i]);
-                        }
-                        
-                        try {
-                          const res = await axios.post(`${API}/upload/images`, uploadFormData, { 
-                            headers: { ...getAuthHeaders(), 'Content-Type': 'multipart/form-data' }
-                          });
-                          const existingImages = formData.images ? formData.images.split(',').filter(Boolean) : [];
-                          const newImages = [...existingImages, ...res.data.urls];
-                          setFormData({ ...formData, images: newImages.join(',') });
-                          toast.success(`${res.data.count} image(s) uploaded`);
-                        } catch (err) {
-                          toast.error('Failed to upload images');
-                        }
-                        e.target.value = '';
-                      }}
-                    />
-                    <Button 
-                      type="button" 
-                      variant="outline"
-                      onClick={() => document.getElementById('image-upload').click()}
-                    >
-                      <ImageIcon className="h-4 w-4 mr-2" /> Upload Images
-                    </Button>
-                    <span className="text-sm text-muted-foreground">or</span>
-                    <Input 
-                      placeholder="Paste image URL and press Enter" 
-                      className="flex-1"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          const url = e.target.value.trim();
-                          if (url) {
-                            const existingImages = formData.images ? formData.images.split(',').filter(Boolean) : [];
-                            setFormData({ ...formData, images: [...existingImages, url].join(',') });
-                            e.target.value = '';
-                          }
-                        }
-                      }}
-                    />
+            <form onSubmit={handleSubmit}>
+              <Tabs defaultValue="basic" className="w-full">
+                <TabsList className="grid w-full grid-cols-4 mb-6">
+                  <TabsTrigger value="basic">Basic Info</TabsTrigger>
+                  <TabsTrigger value="media">Images</TabsTrigger>
+                  <TabsTrigger value="content">Content</TabsTrigger>
+                  <TabsTrigger value="seo">SEO & More</TabsTrigger>
+                </TabsList>
+                
+                {/* Basic Info Tab */}
+                <TabsContent value="basic" className="space-y-4">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2"><Label>Name *</Label><Input required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} /></div>
+                    <div className="space-y-2"><Label>SKU *</Label><Input required value={formData.sku} onChange={(e) => setFormData({ ...formData, sku: e.target.value })} /></div>
+                    <div className="space-y-2 md:col-span-2"><Label>Description *</Label><Textarea required rows={4} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} /></div>
+                    <div className="space-y-2"><Label>Price (AED) *</Label><Input type="number" step="0.01" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} /></div>
+                    <div className="space-y-2"><Label>Offer Price (AED)</Label><Input type="number" step="0.01" value={formData.offer_price} onChange={(e) => setFormData({ ...formData, offer_price: e.target.value })} /></div>
+                    <div className="space-y-2"><Label>Category *</Label>
+                      <Select value={formData.category_id} onValueChange={(v) => setFormData({ ...formData, category_id: v })}><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger><SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                    <div className="space-y-2"><Label>Stock *</Label><Input type="number" required value={formData.stock} onChange={(e) => setFormData({ ...formData, stock: e.target.value })} /></div>
+                    <div className="space-y-2"><Label>Brand</Label><Input value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} /></div>
+                    <div className="flex items-center gap-6">
+                      <div className="flex items-center gap-2"><Switch checked={formData.is_active} onCheckedChange={(v) => setFormData({ ...formData, is_active: v })} /><Label>Active</Label></div>
+                      <div className="flex items-center gap-2"><Switch checked={formData.is_featured} onCheckedChange={(v) => setFormData({ ...formData, is_featured: v })} /><Label>Featured</Label></div>
+                    </div>
                   </div>
-                  
-                  {/* Preview uploaded images */}
-                  {formData.images && (
-                    <div className="flex flex-wrap gap-3">
-                      {formData.images.split(',').filter(Boolean).map((img, idx) => (
-                        <div key={idx} className="relative group">
-                          <div className="w-20 h-20 rounded-lg overflow-hidden border bg-gray-50">
-                            <img src={img.startsWith('/api') ? `${window.location.origin}${img}` : img} alt={`Product ${idx + 1}`} className="w-full h-full object-cover" />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
+                </TabsContent>
+                
+                {/* Images Tab */}
+                <TabsContent value="media" className="space-y-4">
+                  <div className="border-2 border-dashed rounded-lg p-6 space-y-4">
+                    <div className="flex items-center gap-4">
+                      <input type="file" id="image-upload" accept="image/*" multiple className="hidden"
+                        onChange={async (e) => {
+                          const files = e.target.files;
+                          if (!files || files.length === 0) return;
+                          const uploadFormData = new FormData();
+                          for (let i = 0; i < files.length; i++) { uploadFormData.append('files', files[i]); }
+                          try {
+                            const res = await axios.post(`${API}/upload/images`, uploadFormData, { headers: { ...getAuthHeaders(), 'Content-Type': 'multipart/form-data' } });
+                            const existingImages = formData.images ? formData.images.split(',').filter(Boolean) : [];
+                            setFormData({ ...formData, images: [...existingImages, ...res.data.urls].join(',') });
+                            toast.success(`${res.data.count} image(s) uploaded`);
+                          } catch (err) { toast.error('Failed to upload images'); }
+                          e.target.value = '';
+                        }}
+                      />
+                      <Button type="button" variant="outline" onClick={() => document.getElementById('image-upload').click()}>
+                        <ImageIcon className="h-4 w-4 mr-2" /> Upload Images
+                      </Button>
+                      <span className="text-sm text-muted-foreground">or</span>
+                      <Input placeholder="Paste image URL and press Enter" className="flex-1"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const url = e.target.value.trim();
+                            if (url) {
+                              const existingImages = formData.images ? formData.images.split(',').filter(Boolean) : [];
+                              setFormData({ ...formData, images: [...existingImages, url].join(',') });
+                              e.target.value = '';
+                            }
+                          }
+                        }}
+                      />
+                    </div>
+                    {formData.images && (
+                      <div className="flex flex-wrap gap-3">
+                        {formData.images.split(',').filter(Boolean).map((img, idx) => (
+                          <div key={idx} className="relative group">
+                            <div className="w-24 h-24 rounded-lg overflow-hidden border bg-gray-50">
+                              <img src={img.startsWith('/api') ? `${window.location.origin}${img}` : img} alt={`Product ${idx + 1}`} className="w-full h-full object-cover" />
+                            </div>
+                            <button type="button" onClick={() => {
                               const images = formData.images.split(',').filter(Boolean);
                               images.splice(idx, 1);
                               setFormData({ ...formData, images: images.join(',') });
-                            }}
-                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+                            }} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+                
+                {/* Content Tab - Editable Product Page Content */}
+                <TabsContent value="content" className="space-y-6">
+                  <div className="space-y-2">
+                    <Label className="text-base font-semibold">Product Highlights</Label>
+                    <p className="text-sm text-muted-foreground">One highlight per line. These appear as bullet points on the product page.</p>
+                    <Textarea rows={6} placeholder="Premium quality materials&#10;Easy installation&#10;Water-efficient design&#10;1-year warranty included" value={formData.highlights} onChange={(e) => setFormData({ ...formData, highlights: e.target.value })} />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label className="text-base font-semibold">Technical Specifications</Label>
+                    <p className="text-sm text-muted-foreground">Format: Key: Value (one per line)</p>
+                    <Textarea rows={6} placeholder="Material: Premium Grade Ceramic&#10;Color: White&#10;Dimensions: 60 x 40 x 85 cm&#10;Weight: 25 kg" value={formData.specifications} onChange={(e) => setFormData({ ...formData, specifications: e.target.value })} />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label className="text-base font-semibold">What's in the Box</Label>
+                    <p className="text-sm text-muted-foreground">One item per line</p>
+                    <Textarea rows={4} placeholder="Main product unit&#10;Mounting hardware&#10;Installation manual&#10;Warranty card" value={formData.box_contents} onChange={(e) => setFormData({ ...formData, box_contents: e.target.value })} />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label className="text-base font-semibold">FAQs</Label>
+                    <p className="text-sm text-muted-foreground">Format: Q: Question (newline) A: Answer (separate each FAQ with blank line)</p>
+                    <Textarea rows={8} placeholder="Q: Is installation included?&#10;A: Installation service is available at additional cost.&#10;&#10;Q: What is the warranty period?&#10;A: This product comes with 1-year manufacturer warranty." value={formData.faqs} onChange={(e) => setFormData({ ...formData, faqs: e.target.value })} />
+                  </div>
+                </TabsContent>
+                
+                {/* SEO Tab */}
+                <TabsContent value="seo" className="space-y-4">
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-800">SEO meta tags are automatically generated from product name and description. Additional SEO fields coming soon.</p>
+                  </div>
+                </TabsContent>
+              </Tabs>
               
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2"><Switch checked={formData.is_active} onCheckedChange={(v) => setFormData({ ...formData, is_active: v })} /><Label>Active</Label></div>
-                <div className="flex items-center gap-2"><Switch checked={formData.is_featured} onCheckedChange={(v) => setFormData({ ...formData, is_featured: v })} /><Label>Featured</Label></div>
+              <div className="flex gap-2 mt-6 pt-4 border-t">
+                <Button type="submit" className="bg-gold text-navy-dark"><Save className="h-4 w-4 mr-2" />Save Product</Button>
+                <Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
               </div>
-              <div className="md:col-span-2 flex gap-2"><Button type="submit" className="bg-gold text-navy-dark">Save</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancel</Button></div>
             </form>
           </CardContent>
         </Card>
