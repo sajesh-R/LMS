@@ -484,6 +484,75 @@ async def create_admin(user: UserCreate, admin: dict = Depends(require_admin)):
     await db.users.insert_one(user_doc)
     return {"message": "Admin created", "user_id": user_id}
 
+# ==================== FILE UPLOAD ROUTES ====================
+
+UPLOAD_DIR = ROOT_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+@api_router.post("/upload/image")
+async def upload_image(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
+    """Upload an image file and return the URL"""
+    # Validate file type
+    allowed_types = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Invalid file type. Allowed: JPEG, PNG, WebP, GIF")
+    
+    # Validate file size (max 5MB)
+    contents = await file.read()
+    if len(contents) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Maximum size is 5MB")
+    
+    # Generate unique filename
+    ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+    filename = f"{uuid.uuid4()}.{ext}"
+    filepath = UPLOAD_DIR / filename
+    
+    # Save file
+    with open(filepath, "wb") as f:
+        f.write(contents)
+    
+    # Return relative URL (will be served by the API)
+    image_url = f"/api/uploads/{filename}"
+    return {"url": image_url, "filename": filename}
+
+@api_router.post("/upload/images")
+async def upload_multiple_images(files: List[UploadFile] = File(...), admin: dict = Depends(require_admin)):
+    """Upload multiple image files"""
+    if len(files) > 10:
+        raise HTTPException(status_code=400, detail="Maximum 10 files allowed per upload")
+    
+    urls = []
+    for file in files:
+        # Validate file type
+        if file.content_type not in ["image/jpeg", "image/png", "image/webp", "image/gif"]:
+            continue
+        
+        contents = await file.read()
+        if len(contents) > 5 * 1024 * 1024:
+            continue
+        
+        ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+        filename = f"{uuid.uuid4()}.{ext}"
+        filepath = UPLOAD_DIR / filename
+        
+        with open(filepath, "wb") as f:
+            f.write(contents)
+        
+        urls.append(f"/api/uploads/{filename}")
+    
+    return {"urls": urls, "count": len(urls)}
+
+# Serve uploaded files
+from fastapi.responses import FileResponse
+
+@api_router.get("/uploads/{filename}")
+async def get_uploaded_file(filename: str):
+    """Serve uploaded files"""
+    filepath = UPLOAD_DIR / filename
+    if not filepath.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(filepath)
+
 # ==================== CATEGORY ROUTES ====================
 
 @api_router.get("/categories")
