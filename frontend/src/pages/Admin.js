@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { 
   Package, FileText, Grid, Settings, Users, Plus, Edit, Trash2, Eye, Search,
   ChevronLeft, Loader2, Download, Check, X, Image as ImageIcon, 
-  CreditCard, AlertCircle, Save, Percent, Building
+  CreditCard, AlertCircle, Save, Percent, Building, LogOut, MessageSquare
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,7 +26,7 @@ const API = `${BACKEND_URL}/api`;
 
 // Admin Products Management
 export const AdminProducts = () => {
-  const { user, getAuthHeaders } = useApp();
+  const { user, getAuthHeaders, logout } = useApp();
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -34,7 +34,8 @@ export const AdminProducts = () => {
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [formData, setFormData] = useState({
-    name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false
+    name: '', description: '', price: '', offer_price: '', category_id: '', sku: '', stock: '', brand: '', images: '', is_active: true, is_featured: false,
+    highlights: '', specifications: '', box_contents: '', faqs: ''
   });
 
   useEffect(() => {
