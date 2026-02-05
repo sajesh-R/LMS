@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Dict, Any, Optional
 
 class GPGTAPITester:
-    def __init__(self, base_url: str = "https://shinedesign-plus.preview.emergentagent.com"):
+    def __init__(self, base_url: str = "https://ecom-mega-menu.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
