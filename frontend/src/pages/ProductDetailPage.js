@@ -343,58 +343,29 @@ const ProductDetailPage = () => {
                     </div>
                   </div>
 
-                  {/* Show different buttons based on payment settings */}
-                  {paymentDisabled ? (
-                    <Dialog open={showEnquiryDialog} onOpenChange={setShowEnquiryDialog}>
-                      <DialogTrigger asChild>
-                        <Button 
-                          size="lg" 
-                          className="w-full bg-gold hover:bg-gold-dark text-navy-dark font-bold h-14 text-lg"
-                          data-testid="enquiry-btn"
-                        >
-                          <MessageSquare className="h-5 w-5 mr-2" /> Send Product Enquiry
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                          <DialogTitle>Product Enquiry</DialogTitle>
-                        </DialogHeader>
-                        <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg mb-4">
-                          <img src={productImages[0]} alt={product.name} className="w-16 h-16 object-cover rounded" />
-                          <div>
-                            <p className="font-semibold">{product.name}</p>
-                            <p className="text-gold font-bold">AED {displayPrice?.toFixed(2)}</p>
-                          </div>
-                        </div>
-                        <EnquiryForm product={product} onSuccess={() => setShowEnquiryDialog(false)} />
-                      </DialogContent>
-                    </Dialog>
-                  ) : (
-                    <div className="flex gap-3">
-                      <Button 
-                        size="lg" 
-                        className="flex-1 bg-gold hover:bg-gold-dark text-navy-dark font-bold h-14 text-lg"
-                        onClick={handleAddToCart}
-                        data-testid="add-to-cart-btn"
-                      >
-                        <ShoppingCart className="h-5 w-5 mr-2" /> Add to Cart
-                      </Button>
-                      <Button 
-                        size="lg" 
-                        variant="outline"
-                        className="flex-1 border-2 border-navy text-navy hover:bg-navy hover:text-white font-bold h-14 text-lg"
-                        onClick={handleBuyNow}
-                      >
-                        Buy Now
-                      </Button>
-                    </div>
-                  )}
+                  {/* Show Add to Cart buttons always - enquiry happens at checkout */}
+                  <div className="flex gap-3">
+                    <Button 
+                      size="lg" 
+                      className="flex-1 bg-gold hover:bg-gold-dark text-navy-dark font-bold h-14 text-lg"
+                      onClick={handleAddToCart}
+                      data-testid="add-to-cart-btn"
+                    >
+                      <ShoppingCart className="h-5 w-5 mr-2" /> Add to Cart
+                    </Button>
+                    <Button 
+                      size="lg" 
+                      variant="outline"
+                      className="flex-1 border-2 border-navy text-navy hover:bg-navy hover:text-white font-bold h-14 text-lg"
+                      onClick={handleBuyNow}
+                    >
+                      Buy Now
+                    </Button>
+                  </div>
 
-                  {!paymentDisabled && (
-                    <p className="text-center text-sm text-green-600 font-medium">
-                      Order within 2 hours for same-day dispatch
-                    </p>
-                  )}
+                  <p className="text-center text-sm text-green-600 font-medium">
+                    {paymentDisabled ? 'Add to cart and submit enquiry at checkout' : 'Order within 2 hours for same-day dispatch'}
+                  </p>
                 </div>
               )}
             </div>
