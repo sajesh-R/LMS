@@ -439,18 +439,19 @@ const ProductDetailPage = () => {
           <h3 className="text-xl font-bold text-navy mb-6 flex items-center gap-2">
             <HelpCircle className="h-5 w-5 text-gold" /> Frequently Asked Questions
           </h3>
-          <Accordion type="single" collapsible className="w-full max-w-3xl">
+          <div className="max-w-3xl space-y-4">
             {faqs.map((faq, idx) => (
-              <AccordionItem key={idx} value={`faq-${idx}`}>
-                <AccordionTrigger className="text-left text-navy hover:text-gold">
+              <details key={idx} className="border rounded-lg group">
+                <summary className="flex items-center justify-between p-4 cursor-pointer text-navy font-medium hover:text-gold">
                   {faq.q}
-                </AccordionTrigger>
-                <AccordionContent className="text-muted-foreground">
+                  <ChevronRight className="h-5 w-5 transform group-open:rotate-90 transition-transform" />
+                </summary>
+                <div className="px-4 pb-4 text-muted-foreground">
                   {faq.a}
-                </AccordionContent>
-              </AccordionItem>
+                </div>
+              </details>
             ))}
-          </Accordion>
+          </div>
         </div>
 
         {/* Related Products */}
