@@ -148,6 +148,7 @@ class SettingsUpdate(BaseModel):
     company_trn: Optional[str] = None
     whatsapp_number: Optional[str] = None
     delivery_emirates: Optional[List[str]] = None
+    admin_notification_email: Optional[str] = None
 
 class CheckoutRequest(BaseModel):
     order_id: str
