@@ -236,12 +236,29 @@ async def send_order_email(order: dict, to_admin: bool = False):
         return False
     
     settings = await get_settings()
-    recipient = ADMIN_EMAIL if to_admin else order.get("customer_email")
+    
+    # Use admin_notification_email if sending to admin, otherwise customer email
+    if to_admin:
+        recipient = settings.get("admin_notification_email") or ADMIN_EMAIL
+    else:
+        recipient = order.get("customer_email")
     
     if not recipient:
         return False
     
-    subject = f"New Order #{order['order_number']}" if to_admin else f"Order Confirmation - #{order['order_number']}"
+    # Check if payment is disabled - add notice to admin emails
+    payment_disabled_notice = ""
+    if to_admin and not settings.get("payment_enabled", True):
+        payment_disabled_notice = """
+        <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
+            <strong style="color: #856404;">Payment Gateway Disabled</strong>
+            <p style="color: #856404; margin: 5px 0 0;">This order requires manual payment processing. Please contact the customer to arrange payment.</p>
+        </div>
+        """
+    
+    subject = f"New Order #{order['order_number']} - Action Required" if to_admin and not settings.get("payment_enabled", True) else (
+        f"New Order #{order['order_number']}" if to_admin else f"Order Confirmation - #{order['order_number']}"
+    )
     
     items_html = ""
     for item in order.get("items", []):
