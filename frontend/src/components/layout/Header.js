@@ -26,7 +26,7 @@ const subcategoriesData = {
   'Tools': ['Drilling Machine', 'Angle Grinder', 'Jack Hammer', 'Pipe Wrench', 'Spanner Set', 'Marble Cutter', 'Spirit Level', 'Measuring Tape', 'Hammer', 'Pliers Set', 'Screwdriver Set', 'Toolbox'],
   'Plumbing': ['Pipes', 'Fittings', 'Valves', 'Taps', 'Water Tanks', 'Pumps', 'Drainage', 'Septic Systems'],
   'Paints': ['Interior Paint', 'Exterior Paint', 'Wood Paint', 'Metal Paint', 'Primers', 'Varnish', 'Thinner', 'Paint Brushes'],
-  'Hardware': ['Nuts & Bolts', 'Screws', 'Hinges', 'Locks', 'Door Handles', 'Brackets', 'Chains', 'Wire Rope']
+  'Hardware': ['SS Bolt and Nut', 'Hinges', 'Anchor Bolt', 'Masking Tape', 'Teflon Tape', 'Adhesive', 'Ladder', 'Platform Trolley', 'Pallet Trolley', 'Chain Block', 'Silicon Gun', 'Rubber Gasket', 'Fly Net Screen', 'Door Lock', 'Door Handle', 'Door Closer']
 };
 
 // Category Dropdown Component
