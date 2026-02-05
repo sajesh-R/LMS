@@ -216,7 +216,8 @@ async def get_settings():
             "company_email": "info@gpgt.ae",
             "company_trn": "TRN123456789",
             "whatsapp_number": "+971 4 456 7890",
-            "delivery_emirates": ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"]
+            "delivery_emirates": ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"],
+            "admin_notification_email": "ajith@lenokinfotech"
         }
         await db.settings.insert_one(default_settings)
         return default_settings
