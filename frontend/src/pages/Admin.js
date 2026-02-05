@@ -55,13 +55,59 @@ export const AdminProducts = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Parse highlights (one per line)
+    const highlights = formData.highlights ? formData.highlights.split('\n').map(s => s.trim()).filter(Boolean) : [];
+    
+    // Parse specifications (key: value per line)
+    const specifications = {};
+    if (formData.specifications) {
+      formData.specifications.split('\n').forEach(line => {
+        const [key, ...valueParts] = line.split(':');
+        if (key && valueParts.length) {
+          specifications[key.trim()] = valueParts.join(':').trim();
+        }
+      });
+    }
+    
+    // Parse box contents (one per line)
+    const box_contents = formData.box_contents ? formData.box_contents.split('\n').map(s => s.trim()).filter(Boolean) : [];
+    
+    // Parse FAQs (Q: and A: format)
+    const faqs = [];
+    if (formData.faqs) {
+      const faqBlocks = formData.faqs.split(/\n\n+/);
+      faqBlocks.forEach(block => {
+        const qMatch = block.match(/Q:\s*(.+)/);
+        const aMatch = block.match(/A:\s*(.+)/s);
+        if (qMatch && aMatch) {
+          faqs.push({ q: qMatch[1].trim(), a: aMatch[1].trim() });
+        }
+      });
+    }
+    
     const data = {
       ...formData,
       price: parseFloat(formData.price),
       offer_price: formData.offer_price ? parseFloat(formData.offer_price) : null,
       stock: parseInt(formData.stock) || 0,
-      images: formData.images ? formData.images.split(',').map(s => s.trim()) : []
+      images: formData.images ? formData.images.split(',').map(s => s.trim()).filter(Boolean) : [],
+      highlights,
+      specifications,
+      box_contents,
+      faqs
     };
+    
+    // Remove string versions
+    delete data.highlights;
+    delete data.specifications;
+    delete data.box_contents;
+    delete data.faqs;
+    data.highlights = highlights;
+    data.specifications = specifications;
+    data.box_contents = box_contents;
+    data.faqs = faqs;
+    
     try {
       if (editingProduct) {
         await axios.put(`${API}/products/${editingProduct.id}`, data, { headers: getAuthHeaders() });
