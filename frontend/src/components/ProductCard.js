@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Heart, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -30,14 +30,38 @@ const ProductCard = ({ product, index = 0 }) => {
         {hasOffer && (
           <Badge className="absolute top-2 left-2 badge-sale text-white">{discount}% OFF</Badge>
         )}
-        <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        
+        {/* Action Icons - Always visible on hover */}
+        <div className="absolute top-2 right-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
+          <Button
+            size="icon"
+            variant="secondary"
+            className="h-9 w-9 bg-white hover:bg-gold hover:text-navy-dark shadow-md"
+            onClick={(e) => { e.stopPropagation(); }}
+            data-testid={`wishlist-${product.id}`}
+          >
+            <Heart className="h-4 w-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="secondary"
+            className="h-9 w-9 bg-white hover:bg-gold hover:text-navy-dark shadow-md"
+            onClick={(e) => { e.stopPropagation(); navigate(`/products/${product.id}`); }}
+            data-testid={`quick-view-${product.id}`}
+          >
+            <Eye className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {/* Add to Cart Button */}
+        <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/60 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-300">
           <Button
             size="sm"
-            className="bg-gold hover:bg-gold-dark text-navy-dark"
+            className="w-full bg-gold hover:bg-gold-dark text-navy-dark font-semibold"
             onClick={(e) => { e.stopPropagation(); addToCart(product.id); }}
             data-testid={`add-to-cart-${product.id}`}
           >
-            <ShoppingCart className="h-4 w-4" />
+            <ShoppingCart className="h-4 w-4 mr-2" /> Add to Cart
           </Button>
         </div>
       </div>
