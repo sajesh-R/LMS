@@ -133,16 +133,15 @@
 - Configure Stripe live keys for production
 
 ### P1 (High Priority)
-- User order history page
-- Order tracking with status timeline
-- Product image upload functionality
+- Customer reviews and ratings system
 - Inventory alerts for low stock
+- Order tracking with status timeline
 
 ### P2 (Medium Priority)
+- User order history page
 - Multi-language support (full Arabic)
-- Customer reviews and ratings
 - Wishlist functionality
-- Related products suggestions
+- Related products AI suggestions
 - Advanced reporting/analytics
 
 ### Future Considerations
