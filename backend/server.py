@@ -96,6 +96,9 @@ class ProductCreate(BaseModel):
     images: List[str] = []
     brand: Optional[str] = None
     specifications: Optional[Dict[str, str]] = {}
+    highlights: Optional[List[str]] = []
+    box_contents: Optional[List[str]] = []
+    faqs: Optional[List[Dict[str, str]]] = []
     is_active: bool = True
     is_featured: bool = False
 
@@ -112,6 +115,9 @@ class ProductUpdate(BaseModel):
     images: Optional[List[str]] = None
     brand: Optional[str] = None
     specifications: Optional[Dict[str, str]] = None
+    highlights: Optional[List[str]] = None
+    box_contents: Optional[List[str]] = None
+    faqs: Optional[List[Dict[str, str]]] = None
     is_active: Optional[bool] = None
     is_featured: Optional[bool] = None
 
