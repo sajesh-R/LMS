@@ -5,7 +5,8 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { 
   Package, FileText, Grid, Settings, Users, Plus, Edit, Trash2, Eye, Search,
-  ChevronLeft, Loader2, Download, Check, X, Image as ImageIcon
+  ChevronLeft, Loader2, Download, Check, X, Image as ImageIcon, 
+  CreditCard, AlertCircle, Save, Percent, Building
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
