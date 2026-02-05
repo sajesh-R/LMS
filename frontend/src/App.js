@@ -323,21 +323,58 @@ const CheckoutPage = () => {
   const { cart, user, settings, API, getAuthHeaders, sessionId } = useApp();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState(settings.payment_enabled ? 'card' : 'cod');
+  
+  // Check if both payment methods are disabled - enquiry mode
+  const paymentDisabled = !settings.payment_enabled && !settings.cod_enabled;
+  const [paymentMethod, setPaymentMethod] = useState(settings.payment_enabled ? 'card' : (settings.cod_enabled ? 'cod' : 'enquiry'));
   const [formData, setFormData] = useState({ full_name: user?.name || '', email: user?.email || '', phone: '', address_line1: '', city: 'Dubai', emirate: 'Dubai', notes: '' });
   const emirates = settings.delivery_emirates || ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 
   const handleSubmit = async (e) => {
     e.preventDefault(); setLoading(true);
     try {
-      const orderData = { items: cart.items.map(item => ({ product_id: item.product_id, quantity: item.quantity })), shipping_address: { full_name: formData.full_name, phone: formData.phone, address_line1: formData.address_line1, city: formData.city, emirate: formData.emirate }, payment_method: paymentMethod, notes: formData.notes };
-      const params = sessionId ? { session_id: sessionId } : {};
-      const res = await axios.post(`${API}/orders`, orderData, { headers: getAuthHeaders(), params });
-      if (res.data.requires_payment && paymentMethod === 'card') {
-        const checkoutRes = await axios.post(`${API}/checkout/create-session`, { order_id: res.data.order_id, origin_url: window.location.origin }, { headers: getAuthHeaders() });
-        window.location.href = checkoutRes.data.checkout_url;
-      } else { toast.success('Order placed successfully!'); navigate(`/order-confirmation/${res.data.order_id}`); }
-    } catch (e) { toast.error(e.response?.data?.detail || 'Failed to place order'); }
+      if (paymentDisabled) {
+        // Submit as enquiry - send cart details to admin
+        const enquiryData = {
+          items: cart.items.map(item => ({
+            product_id: item.product_id,
+            product_name: item.product?.name,
+            product_sku: item.product?.sku,
+            quantity: item.quantity,
+            unit_price: item.product?.offer_price || item.product?.price,
+            total_price: item.total_price
+          })),
+          customer: {
+            name: formData.full_name,
+            email: formData.email,
+            phone: formData.phone
+          },
+          shipping_address: {
+            address_line1: formData.address_line1,
+            city: formData.city,
+            emirate: formData.emirate
+          },
+          subtotal: cart.subtotal,
+          vat: cart.vat,
+          shipping: cart.shipping,
+          total: cart.total,
+          notes: formData.notes
+        };
+        
+        const res = await axios.post(`${API}/cart-enquiry`, enquiryData, { headers: getAuthHeaders() });
+        toast.success('Enquiry submitted successfully! We will contact you soon.');
+        navigate(`/enquiry-confirmation/${res.data.enquiry_id}`);
+      } else {
+        // Normal order flow
+        const orderData = { items: cart.items.map(item => ({ product_id: item.product_id, quantity: item.quantity })), shipping_address: { full_name: formData.full_name, phone: formData.phone, address_line1: formData.address_line1, city: formData.city, emirate: formData.emirate }, payment_method: paymentMethod, notes: formData.notes };
+        const params = sessionId ? { session_id: sessionId } : {};
+        const res = await axios.post(`${API}/orders`, orderData, { headers: getAuthHeaders(), params });
+        if (res.data.requires_payment && paymentMethod === 'card') {
+          const checkoutRes = await axios.post(`${API}/checkout/create-session`, { order_id: res.data.order_id, origin_url: window.location.origin }, { headers: getAuthHeaders() });
+          window.location.href = checkoutRes.data.checkout_url;
+        } else { toast.success('Order placed successfully!'); navigate(`/order-confirmation/${res.data.order_id}`); }
+      }
+    } catch (e) { toast.error(e.response?.data?.detail || 'Failed to submit'); }
     setLoading(false);
   };
 
@@ -346,13 +383,21 @@ const CheckoutPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-navy mb-8">Checkout</h1>
+        <h1 className="text-3xl font-bold text-navy mb-2">{paymentDisabled ? 'Submit Enquiry' : 'Checkout'}</h1>
+        {paymentDisabled && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <p className="text-blue-800 flex items-center gap-2">
+              <MessageSquare className="h-5 w-5" />
+              <span>Fill in your details below. Our team will contact you to confirm your order and arrange payment.</span>
+            </p>
+          </div>
+        )}
         <form onSubmit={handleSubmit}>
           <div className="grid lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-6">
               <Card><CardHeader><CardTitle>Contact Information</CardTitle></CardHeader><CardContent className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-2"><Label>Full Name *</Label><Input required value={formData.full_name} onChange={(e) => setFormData({ ...formData, full_name: e.target.value })} data-testid="checkout-name" /></div>
-                <div className="space-y-2"><Label>Email</Label><Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} /></div>
+                <div className="space-y-2"><Label>Email *</Label><Input type="email" required value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} data-testid="checkout-email" /></div>
                 <div className="space-y-2 sm:col-span-2"><Label>Phone *</Label><Input required value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="+971 50 123 4567" data-testid="checkout-phone" /></div>
               </CardContent></Card>
               <Card><CardHeader><CardTitle>Shipping Address</CardTitle></CardHeader><CardContent className="space-y-4">
@@ -361,18 +406,25 @@ const CheckoutPage = () => {
                   <div className="space-y-2"><Label>City *</Label><Input required value={formData.city} onChange={(e) => setFormData({ ...formData, city: e.target.value })} /></div>
                   <div className="space-y-2"><Label>Emirate *</Label><Select value={formData.emirate} onValueChange={(v) => setFormData({ ...formData, emirate: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{emirates.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent></Select></div>
                 </div>
-                <div className="space-y-2"><Label>Order Notes</Label><Textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} /></div>
+                <div className="space-y-2"><Label>Order Notes</Label><Textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} placeholder="Any special instructions or requirements..." /></div>
               </CardContent></Card>
-              <Card><CardHeader><CardTitle>Payment Method</CardTitle></CardHeader><CardContent className="space-y-4">
-                {settings.payment_enabled && <label className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer ${paymentMethod === 'card' ? 'border-gold bg-gold/5' : ''}`}><input type="radio" name="payment" value="card" checked={paymentMethod === 'card'} onChange={(e) => setPaymentMethod(e.target.value)} className="accent-gold" /><CreditCard className="h-5 w-5 text-gold" /><div><p className="font-medium">Credit/Debit Card</p><p className="text-sm text-muted-foreground">Secure payment via Stripe</p></div></label>}
-                {settings.cod_enabled && <label className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer ${paymentMethod === 'cod' ? 'border-gold bg-gold/5' : ''}`}><input type="radio" name="payment" value="cod" checked={paymentMethod === 'cod'} onChange={(e) => setPaymentMethod(e.target.value)} className="accent-gold" /><Truck className="h-5 w-5 text-gold" /><div><p className="font-medium">Cash on Delivery</p><p className="text-sm text-muted-foreground">Pay when you receive</p></div></label>}
-              </CardContent></Card>
+              
+              {/* Only show payment options if payment is enabled */}
+              {!paymentDisabled && (
+                <Card><CardHeader><CardTitle>Payment Method</CardTitle></CardHeader><CardContent className="space-y-4">
+                  {settings.payment_enabled && <label className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer ${paymentMethod === 'card' ? 'border-gold bg-gold/5' : ''}`}><input type="radio" name="payment" value="card" checked={paymentMethod === 'card'} onChange={(e) => setPaymentMethod(e.target.value)} className="accent-gold" /><CreditCard className="h-5 w-5 text-gold" /><div><p className="font-medium">Credit/Debit Card</p><p className="text-sm text-muted-foreground">Secure payment via Stripe</p></div></label>}
+                  {settings.cod_enabled && <label className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer ${paymentMethod === 'cod' ? 'border-gold bg-gold/5' : ''}`}><input type="radio" name="payment" value="cod" checked={paymentMethod === 'cod'} onChange={(e) => setPaymentMethod(e.target.value)} className="accent-gold" /><Truck className="h-5 w-5 text-gold" /><div><p className="font-medium">Cash on Delivery</p><p className="text-sm text-muted-foreground">Pay when you receive</p></div></label>}
+                </CardContent></Card>
+              )}
             </div>
             <div><Card className="sticky top-24"><CardHeader><CardTitle>Order Summary</CardTitle></CardHeader><CardContent className="space-y-4">
               {cart.items?.map((item) => (<div key={item.product_id} className="flex gap-3"><div className="w-16 h-16 rounded overflow-hidden flex-shrink-0"><img src={item.product?.images?.[0] || "https://via.placeholder.com/60"} alt="" className="w-full h-full object-cover" /></div><div className="flex-1"><p className="text-sm font-medium line-clamp-1">{item.product?.name}</p><p className="text-sm text-muted-foreground">Qty: {item.quantity}</p><p className="text-sm font-semibold">AED {item.total_price?.toFixed(2)}</p></div></div>))}
               <Separator /><div className="space-y-2"><div className="flex justify-between text-sm"><span>Subtotal</span><span>AED {cart.subtotal?.toFixed(2)}</span></div><div className="flex justify-between text-sm"><span>VAT</span><span>AED {cart.vat?.toFixed(2)}</span></div><div className="flex justify-between text-sm"><span>Shipping</span><span>{cart.shipping === 0 ? 'FREE' : `AED ${cart.shipping?.toFixed(2)}`}</span></div></div>
               <Separator /><div className="flex justify-between text-lg font-bold"><span>Total</span><span className="text-gold">AED {cart.total?.toFixed(2)}</span></div>
-              <Button type="submit" className="w-full bg-gold hover:bg-gold-dark text-navy-dark font-bold h-12" disabled={loading} data-testid="place-order-btn">{loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Place Order'}</Button>
+              <Button type="submit" className="w-full bg-gold hover:bg-gold-dark text-navy-dark font-bold h-12" disabled={loading} data-testid="place-order-btn">
+                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (paymentDisabled ? <><Send className="h-5 w-5 mr-2" /> Submit Enquiry</> : 'Place Order')}
+              </Button>
+              {paymentDisabled && <p className="text-center text-sm text-muted-foreground">Our team will contact you to confirm the order</p>}
             </CardContent></Card></div>
           </div>
         </form>
