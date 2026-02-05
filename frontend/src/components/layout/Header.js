@@ -24,137 +24,140 @@ const MegaMenu = ({ categories, onClose }) => {
   const IconComponent = activeCat ? (iconMap[activeCat.icon] || Package) : Package;
 
   return (
-    <div className="absolute left-0 right-0 top-full bg-white shadow-2xl border-t-4 border-gold z-50" data-testid="mega-menu">
-      <div className="container mx-auto">
-        <div className="flex">
-          {/* Categories List - Left Side */}
-          <div className="w-64 bg-navy-dark py-4">
-            {categories.map((cat) => {
-              const CatIcon = iconMap[cat.icon] || Package;
-              return (
-                <Link
-                  key={cat.id}
-                  to={`/products?category=${cat.id}`}
-                  onClick={onClose}
-                  onMouseEnter={() => setActiveCategory(cat.id)}
-                  className={`flex items-center gap-3 px-6 py-3 transition-all ${
-                    activeCategory === cat.id 
-                      ? 'bg-gold text-navy-dark' 
-                      : 'text-white hover:bg-navy-light'
-                  }`}
-                  data-testid={`mega-menu-category-${cat.name.toLowerCase()}`}
-                >
-                  <CatIcon className="h-5 w-5" />
-                  <span className="font-medium">{cat.name}</span>
-                  <ChevronDown className={`h-4 w-4 ml-auto transform -rotate-90 ${activeCategory === cat.id ? 'text-navy-dark' : 'text-gold'}`} />
-                </Link>
-              );
-            })}
-          </div>
+    <div 
+      className="absolute left-1/2 -translate-x-1/2 top-full w-[1100px] bg-white shadow-2xl border-t-4 border-gold z-50 rounded-b-xl overflow-hidden"
+      style={{ animation: 'megaMenuFadeIn 0.2s ease-out' }}
+      data-testid="mega-menu"
+    >
+      <div className="flex">
+        {/* Categories List - Left Side */}
+        <div className="w-56 bg-navy-dark py-2 flex-shrink-0">
+          {categories.map((cat) => {
+            const CatIcon = iconMap[cat.icon] || Package;
+            return (
+              <Link
+                key={cat.id}
+                to={`/products?category=${cat.id}`}
+                onClick={onClose}
+                onMouseEnter={() => setActiveCategory(cat.id)}
+                className={`flex items-center gap-3 px-5 py-3 transition-all ${
+                  activeCategory === cat.id 
+                    ? 'bg-gold text-navy-dark' 
+                    : 'text-white hover:bg-navy-light'
+                }`}
+                data-testid={`mega-menu-category-${cat.name.toLowerCase()}`}
+              >
+                <CatIcon className="h-4 w-4 flex-shrink-0" />
+                <span className="font-medium text-sm">{cat.name}</span>
+                <ChevronDown className={`h-3 w-3 ml-auto transform -rotate-90 flex-shrink-0 ${activeCategory === cat.id ? 'text-navy-dark' : 'text-gold'}`} />
+              </Link>
+            );
+          })}
+        </div>
 
-          {/* Category Details - Right Side */}
-          <div className="flex-1 p-8">
-            {activeCat && (
-              <div className="grid grid-cols-3 gap-8">
-                {/* Featured Image */}
-                <div className="col-span-1">
-                  <div className="relative aspect-square rounded-xl overflow-hidden group">
-                    <img 
-                      src={activeCat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
-                      alt={activeCat.name}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/80 to-transparent" />
-                    <div className="absolute bottom-4 left-4 right-4">
-                      <div className="flex items-center gap-2 text-gold mb-2">
-                        <IconComponent className="h-5 w-5" />
-                        <span className="font-arabic text-sm">{activeCat.name_ar || ''}</span>
-                      </div>
-                      <h3 className="text-xl font-bold text-white">{activeCat.name}</h3>
-                      <p className="text-white/80 text-sm mt-1">{activeCat.product_count || 0} Products Available</p>
+        {/* Category Details - Right Side */}
+        <div className="flex-1 p-6 bg-gradient-to-br from-white to-gray-50">
+          {activeCat && (
+            <div className="flex gap-6">
+              {/* Featured Image */}
+              <div className="w-48 flex-shrink-0">
+                <div className="relative aspect-square rounded-xl overflow-hidden group shadow-lg">
+                  <img 
+                    src={activeCat.image || "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400"} 
+                    alt={activeCat.name}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/90 via-navy-dark/30 to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3">
+                    <div className="flex items-center gap-2 text-gold mb-1">
+                      <IconComponent className="h-4 w-4" />
                     </div>
+                    <h3 className="text-base font-bold text-white">{activeCat.name}</h3>
+                    <p className="text-white/80 text-xs mt-0.5">{activeCat.product_count || 0} Products</p>
                   </div>
-                </div>
-
-                {/* Subcategories/Features */}
-                <div className="col-span-2">
-                  <div className="flex items-center gap-3 mb-6">
-                    <IconComponent className="h-8 w-8 text-gold" />
-                    <div>
-                      <h3 className="text-2xl font-bold text-navy">{activeCat.name}</h3>
-                      <p className="text-muted-foreground text-sm">Explore our complete range of {activeCat.name.toLowerCase()}</p>
-                    </div>
-                  </div>
-                  
-                  {/* Quick Links Grid */}
-                  <div className="grid grid-cols-2 gap-4 mb-6">
-                    <Link 
-                      to={`/products?category=${activeCat.id}`} 
-                      onClick={onClose}
-                      className="flex items-center gap-3 p-4 rounded-lg border border-border hover:border-gold hover:bg-gold/5 transition-all group"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20">
-                        <Package className="h-5 w-5 text-gold" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-navy group-hover:text-gold">All {activeCat.name}</p>
-                        <p className="text-xs text-muted-foreground">{activeCat.product_count || 0} items</p>
-                      </div>
-                    </Link>
-                    <Link 
-                      to={`/products?category=${activeCat.id}&sort=price_asc`} 
-                      onClick={onClose}
-                      className="flex items-center gap-3 p-4 rounded-lg border border-border hover:border-gold hover:bg-gold/5 transition-all group"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20">
-                        <ArrowRight className="h-5 w-5 text-gold" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-navy group-hover:text-gold">Budget Friendly</p>
-                        <p className="text-xs text-muted-foreground">Price: Low to High</p>
-                      </div>
-                    </Link>
-                    <Link 
-                      to={`/products?category=${activeCat.id}&sort=created_at`} 
-                      onClick={onClose}
-                      className="flex items-center gap-3 p-4 rounded-lg border border-border hover:border-gold hover:bg-gold/5 transition-all group"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20">
-                        <Shield className="h-5 w-5 text-gold" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-navy group-hover:text-gold">New Arrivals</p>
-                        <p className="text-xs text-muted-foreground">Latest products</p>
-                      </div>
-                    </Link>
-                    <Link 
-                      to={`/products?category=${activeCat.id}&featured=true`} 
-                      onClick={onClose}
-                      className="flex items-center gap-3 p-4 rounded-lg border border-border hover:border-gold hover:bg-gold/5 transition-all group"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20">
-                        <Zap className="h-5 w-5 text-gold" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-navy group-hover:text-gold">Best Sellers</p>
-                        <p className="text-xs text-muted-foreground">Most popular items</p>
-                      </div>
-                    </Link>
-                  </div>
-
-                  {/* View All Button */}
-                  <Link 
-                    to={`/products?category=${activeCat.id}`}
-                    onClick={onClose}
-                    className="inline-flex items-center gap-2 bg-gold hover:bg-gold-dark text-navy-dark font-bold px-6 py-3 rounded-lg transition-all"
-                  >
-                    Shop All {activeCat.name}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
                 </div>
               </div>
-            )}
-          </div>
+
+              {/* Links Section */}
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-200">
+                  <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center">
+                    <IconComponent className="h-5 w-5 text-gold" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-navy">{activeCat.name}</h3>
+                    <p className="text-muted-foreground text-xs">Explore our complete range</p>
+                  </div>
+                </div>
+                
+                {/* Quick Links Grid */}
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <Link 
+                    to={`/products?category=${activeCat.id}`} 
+                    onClick={onClose}
+                    className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-gold hover:bg-gold/5 transition-all group"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20 flex-shrink-0">
+                      <Package className="h-4 w-4 text-gold" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm text-navy group-hover:text-gold">All {activeCat.name}</p>
+                      <p className="text-xs text-muted-foreground">{activeCat.product_count || 0} items</p>
+                    </div>
+                  </Link>
+                  <Link 
+                    to={`/products?category=${activeCat.id}&sort=price_asc`} 
+                    onClick={onClose}
+                    className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-gold hover:bg-gold/5 transition-all group"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20 flex-shrink-0">
+                      <ArrowRight className="h-4 w-4 text-gold" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm text-navy group-hover:text-gold">Budget Friendly</p>
+                      <p className="text-xs text-muted-foreground">Price: Low to High</p>
+                    </div>
+                  </Link>
+                  <Link 
+                    to={`/products?category=${activeCat.id}&sort=created_at`} 
+                    onClick={onClose}
+                    className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-gold hover:bg-gold/5 transition-all group"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20 flex-shrink-0">
+                      <Shield className="h-4 w-4 text-gold" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm text-navy group-hover:text-gold">New Arrivals</p>
+                      <p className="text-xs text-muted-foreground">Latest products</p>
+                    </div>
+                  </Link>
+                  <Link 
+                    to={`/products?category=${activeCat.id}&featured=true`} 
+                    onClick={onClose}
+                    className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-gold hover:bg-gold/5 transition-all group"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-gold/10 flex items-center justify-center group-hover:bg-gold/20 flex-shrink-0">
+                      <Zap className="h-4 w-4 text-gold" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm text-navy group-hover:text-gold">Best Sellers</p>
+                      <p className="text-xs text-muted-foreground">Most popular</p>
+                    </div>
+                  </Link>
+                </div>
+
+                {/* View All Button */}
+                <Link 
+                  to={`/products?category=${activeCat.id}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-2 bg-gold hover:bg-gold-dark text-navy-dark font-bold px-5 py-2.5 rounded-lg transition-all text-sm"
+                >
+                  Shop All {activeCat.name}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
