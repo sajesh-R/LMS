@@ -243,7 +243,7 @@ const Header = () => {
         <div className="container mx-auto px-4 flex justify-between items-center text-xs sm:text-sm">
           <div className="flex items-center gap-3 sm:gap-6">
             <a href="tel:+97144567890" className="flex items-center gap-1 sm:gap-1.5 hover:text-gold transition-colors">
-              <Phone className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> <span className="hidden xs:inline">+971 4 456 7890</span><span className="xs:hidden">Call</span>
+              <Phone className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> <span className="hidden sm:inline">+971 4 456 7890</span><span className="sm:hidden">Call</span>
             </a>
             <a href="mailto:info@grandpalace.ae" className="hidden md:flex items-center gap-1.5 hover:text-gold transition-colors">
               <Mail className="h-3.5 w-3.5" /> info@grandpalace.ae
