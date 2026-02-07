@@ -140,6 +140,14 @@
   - Uses admin-defined content or intelligent defaults
 - **Product Card Hover Icons** - Wishlist (heart), Quick View (eye), Add to Cart always visible on hover
 - **Header Icon Visibility** - Profile and cart icons show white-on-gold on hover for better visibility
+- **User Account Dashboard** (Feb 2026):
+  - Profile section with editable name and phone number
+  - Order history with status filter tabs (All, Pending, Confirmed, Processing, Shipped, Delivered)
+  - Invoice download for each order (PDF format)
+  - Order detail view with items, shipping address, status timeline
+  - Admin users see additional "Admin Panel" link in sidebar
+  - Sign Out functionality
+  - Customer login redirects to account page, admin to admin dashboard
 
 ### Integrations
 - Stripe Payment (Test Mode) - sk_test_emergent
