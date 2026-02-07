@@ -151,6 +151,9 @@
 - ✅ Cart-to-enquiry flow when payments disabled
 - ✅ Fix checkout page error (missing imports)
 - ✅ Fix header icon hover visibility
+- ✅ User Account Dashboard with profile management
+- ✅ Order history with status filters
+- ✅ Invoice download functionality
 
 ### P1 (High Priority - Next)
 - Configure SendGrid API key for email notifications
