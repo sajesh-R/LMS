@@ -239,11 +239,11 @@ const Header = () => {
   return (
     <header className="sticky top-0 z-50">
       {/* Top Bar - Navy with contact info */}
-      <div className="bg-navy text-white py-2">
-        <div className="container mx-auto px-4 flex justify-between items-center text-sm">
-          <div className="flex items-center gap-6">
-            <a href="tel:+97144567890" className="flex items-center gap-1.5 hover:text-gold transition-colors">
-              <Phone className="h-3.5 w-3.5" /> +971 4 456 7890
+      <div className="bg-navy text-white py-1.5 sm:py-2">
+        <div className="container mx-auto px-4 flex justify-between items-center text-xs sm:text-sm">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <a href="tel:+97144567890" className="flex items-center gap-1 sm:gap-1.5 hover:text-gold transition-colors">
+              <Phone className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> <span className="hidden xs:inline">+971 4 456 7890</span><span className="xs:hidden">Call</span>
             </a>
             <a href="mailto:info@grandpalace.ae" className="hidden md:flex items-center gap-1.5 hover:text-gold transition-colors">
               <Mail className="h-3.5 w-3.5" /> info@grandpalace.ae
@@ -254,19 +254,19 @@ const Header = () => {
             <span>Dubai, United Arab Emirates</span>
           </div>
           <div className="flex items-center">
-            <span className="text-gold text-sm">Free Delivery on Orders Above AED 500</span>
+            <span className="text-gold text-xs sm:text-sm whitespace-nowrap">Free Delivery 500+</span>
           </div>
         </div>
       </div>
       
       {/* Main Header - White background */}
-      <div className="bg-white py-4 shadow-sm">
+      <div className="bg-white py-2 sm:py-4 shadow-sm">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between gap-6">
+          <div className="flex items-center justify-between gap-3 sm:gap-6">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-3" data-testid="logo-link">
+            <Link to="/" className="flex items-center gap-2 sm:gap-3" data-testid="logo-link">
               <div className="flex flex-col items-center">
-                <div className="text-navy text-3xl font-bold tracking-tight">
+                <div className="text-navy text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
                   <span className="text-gold">G</span>RAND <span className="text-gold">P</span>ALACE
                 </div>
                 <div className="text-navy text-xs tracking-[0.3em] -mt-1">GENERAL TRADING L.L.C</div>
