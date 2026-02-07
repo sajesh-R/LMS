@@ -159,6 +159,13 @@
 - Inventory alerts for low stock
 
 ### P2 (Medium Priority)
+- Order tracking with status timeline
+- Email notifications for order status changes
+- Wishlist functionality
+- Related products AI suggestions
+- Multi-language support (full Arabic)
+
+### P2 (Medium Priority)
 - User order history page
 - Multi-language support (full Arabic)
 - Wishlist functionality
