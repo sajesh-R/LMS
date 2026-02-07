@@ -294,7 +294,7 @@ const Header = () => {
             <div className="flex items-center gap-4">
               {user ? (
                 <div className="hidden md:flex items-center gap-3">
-                  <Link to={user.role === 'admin' ? '/admin' : '/account'}>
+                  <Link to="/account">
                     <Button variant="ghost" className="text-navy hover:text-white hover:bg-gold transition-colors" data-testid="account-btn">
                       <User className="h-5 w-5" />
                     </Button>
