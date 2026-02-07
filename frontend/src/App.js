@@ -555,11 +555,11 @@ const LoginPage = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { if (user) navigate(user.role === 'admin' ? '/admin' : '/'); }, [user, navigate]);
+  useEffect(() => { if (user) navigate(user.role === 'admin' ? '/admin' : '/account'); }, [user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault(); setLoading(true);
-    try { const res = await login(email, password); toast.success('Welcome back!'); navigate(res.user.role === 'admin' ? '/admin' : '/'); } catch (e) { toast.error(e.response?.data?.detail || 'Login failed'); }
+    try { const res = await login(email, password); toast.success('Welcome back!'); navigate(res.user.role === 'admin' ? '/admin' : '/account'); } catch (e) { toast.error(e.response?.data?.detail || 'Login failed'); }
     setLoading(false);
   };
 
