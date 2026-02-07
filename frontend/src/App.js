@@ -80,24 +80,26 @@ const HomePage = () => {
         {heroSlides.map((slide, index) => (
           <div key={index} className={`absolute inset-0 transition-all duration-700 ease-in-out ${index === currentSlide ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0 pointer-events-none'}`}>
             <img src={slide.image} alt={slide.title} className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-navy-dark/95 via-navy-dark/70 to-transparent" />
-            <div className="relative h-full container mx-auto px-4 flex items-center">
-              <div className={`max-w-2xl transition-all duration-700 delay-200 ${index === currentSlide ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-                <p className="text-gold font-arabic text-base sm:text-lg md:text-xl mb-1 sm:mb-2" dir="rtl">{slide.titleAr}</p>
-                <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-bold text-white mb-2 sm:mb-4">{slide.title}</h1>
-                <p className="text-sm sm:text-base md:text-xl text-white/80 mb-4 sm:mb-8 line-clamp-2 sm:line-clamp-none">{slide.subtitle}</p>
-                <div className="flex flex-wrap gap-2 sm:gap-4 relative z-20">
-                  <Button onClick={() => navigate('/products')} className="bg-gradient-to-r from-gold via-gold-light to-gold text-navy-dark font-bold h-10 sm:h-14 px-6 sm:px-10 text-sm sm:text-lg hover:scale-105 transition-transform" data-testid="shop-now-btn">
-                    Shop Now <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5" />
-                  </Button>
-                  <Button variant="outline" onClick={() => navigate('/contact')} className="border-2 border-white/50 text-white h-10 sm:h-14 px-6 sm:px-10 text-sm sm:text-lg hover:bg-white hover:text-navy-dark">Contact Us</Button>
+            <div className="absolute inset-0 bg-gradient-to-r from-navy-dark/90 sm:from-navy-dark/95 via-navy-dark/60 sm:via-navy-dark/70 to-navy-dark/30 sm:to-transparent" />
+            <div className="absolute inset-0 flex items-center">
+              <div className="container mx-auto px-4">
+                <div className={`max-w-2xl transition-all duration-700 delay-200 ${index === currentSlide ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+                  <p className="text-gold font-arabic text-base sm:text-lg md:text-xl mb-1 sm:mb-2" dir="rtl">{slide.titleAr}</p>
+                  <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-bold text-white mb-2 sm:mb-4">{slide.title}</h1>
+                  <p className="text-sm sm:text-base md:text-xl text-white/90 mb-4 sm:mb-8 line-clamp-2 sm:line-clamp-none">{slide.subtitle}</p>
+                  <div className="flex flex-wrap gap-2 sm:gap-4">
+                    <Button onClick={() => navigate('/products')} className="bg-gradient-to-r from-gold via-gold-light to-gold text-navy-dark font-bold h-10 sm:h-14 px-6 sm:px-10 text-sm sm:text-lg hover:scale-105 transition-transform shadow-lg" data-testid="shop-now-btn">
+                      Shop Now <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5" />
+                    </Button>
+                    <Button variant="outline" onClick={() => navigate('/contact')} className="border-2 border-white text-white h-10 sm:h-14 px-6 sm:px-10 text-sm sm:text-lg hover:bg-white hover:text-navy-dark shadow-lg">Contact Us</Button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         ))}
-        <button onClick={() => setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-navy-dark/50 backdrop-blur-sm text-white hover:bg-gold hover:text-navy-dark transition-colors flex items-center justify-center"><ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" /></button>
-        <button onClick={() => setCurrentSlide((prev) => (prev + 1) % heroSlides.length)} className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-navy-dark/50 backdrop-blur-sm text-white hover:bg-gold hover:text-navy-dark transition-colors flex items-center justify-center"><ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" /></button>
+        <button onClick={() => setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-navy-dark/50 backdrop-blur-sm text-white hover:bg-gold hover:text-navy-dark transition-colors flex items-center justify-center z-20"><ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" /></button>
+        <button onClick={() => setCurrentSlide((prev) => (prev + 1) % heroSlides.length)} className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-navy-dark/50 backdrop-blur-sm text-white hover:bg-gold hover:text-navy-dark transition-colors flex items-center justify-center z-20"><ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" /></button>
         <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-3">
           {heroSlides.map((_, i) => (<button key={i} onClick={() => setCurrentSlide(i)} className={`rounded-full ${i === currentSlide ? 'w-6 sm:w-8 h-2 sm:h-3 bg-gold' : 'w-2 sm:w-3 h-2 sm:h-3 bg-white/50'}`} />))}
         </div>
