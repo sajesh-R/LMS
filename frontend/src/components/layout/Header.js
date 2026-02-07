@@ -269,7 +269,7 @@ const Header = () => {
                 <div className="text-navy text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
                   <span className="text-gold">G</span>RAND <span className="text-gold">P</span>ALACE
                 </div>
-                <div className="text-navy text-xs tracking-[0.3em] -mt-1">GENERAL TRADING L.L.C</div>
+                <div className="text-navy text-[10px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] -mt-1 hidden sm:block">GENERAL TRADING L.L.C</div>
               </div>
             </Link>
 
@@ -291,7 +291,7 @@ const Header = () => {
             </form>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               {user ? (
                 <div className="hidden md:flex items-center gap-3">
                   <Link to="/account">
