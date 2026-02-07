@@ -470,6 +470,25 @@ async def login(credentials: UserLogin):
 async def get_me(user: dict = Depends(require_auth)):
     return user
 
+class ProfileUpdate(BaseModel):
+    name: Optional[str] = None
+    phone: Optional[str] = None
+
+@api_router.put("/users/profile")
+async def update_profile(profile: ProfileUpdate, user: dict = Depends(require_auth)):
+    """Update user profile"""
+    update_data = {k: v for k, v in profile.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No data to update")
+    
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    result = await db.users.update_one({"id": user["id"]}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {"message": "Profile updated successfully"}
+
 @api_router.post("/auth/admin/create")
 async def create_admin(user: UserCreate, admin: dict = Depends(require_admin)):
     """Create admin user (super admin only)"""
