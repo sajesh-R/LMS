@@ -722,10 +722,11 @@ const AdminPage = () => {
             <Card className="col-span-2"><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-green-600">AED {stats.total_revenue?.toFixed(2)}</p><p className="text-sm text-muted-foreground">Total Revenue</p></CardContent></Card>
           </div>
         )}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-4">
           <Link to="/admin/products"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-products"><CardContent className="p-6 flex items-center gap-4"><Package className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Products</h3><p className="text-sm text-muted-foreground">Manage products</p></div></CardContent></Card></Link>
           <Link to="/admin/orders"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-orders"><CardContent className="p-6 flex items-center gap-4"><FileText className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Orders</h3><p className="text-sm text-muted-foreground">Manage orders</p></div></CardContent></Card></Link>
           <Link to="/admin/categories"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-categories"><CardContent className="p-6 flex items-center gap-4"><Grid className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Categories</h3><p className="text-sm text-muted-foreground">Manage categories</p></div></CardContent></Card></Link>
+          <Link to="/admin/customers"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-customers"><CardContent className="p-6 flex items-center gap-4"><LayoutDashboard className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Customers</h3><p className="text-sm text-muted-foreground">User verification</p></div></CardContent></Card></Link>
           <Link to="/admin/settings"><Card className="hover:border-gold transition-colors cursor-pointer" data-testid="admin-settings"><CardContent className="p-6 flex items-center gap-4"><Settings className="h-10 w-10 text-gold" /><div><h3 className="font-semibold">Settings</h3><p className="text-sm text-muted-foreground">Store settings</p></div></CardContent></Card></Link>
         </div>
       </div>
