@@ -6,7 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { 
   User, Package, FileText, Settings, LogOut, ChevronRight, 
   Download, Eye, Clock, CheckCircle, Truck, XCircle, Loader2,
-  Edit, Save, X, Mail, Phone, MapPin, Calendar
+  Edit, Save, X, Mail, Phone, MapPin, Calendar, Shield, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
