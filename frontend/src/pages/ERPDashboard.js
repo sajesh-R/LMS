@@ -8,7 +8,7 @@ import {
   Package, FileText, Users, ShoppingCart, DollarSign, AlertTriangle,
   TrendingUp, ArrowUpRight, ArrowDownRight, BarChart3, Eye,
   PieChart, RefreshCw, ChevronRight, Loader2, CheckCircle, XCircle, 
-  Clock, CreditCard, Receipt, Box, Calendar
+  Clock, CreditCard, Receipt, Box, Calendar, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
