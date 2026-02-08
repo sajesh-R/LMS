@@ -332,7 +332,7 @@ function CustomerERPView() {
           </DialogContent>
         </Dialog>
       </div>
-    </div>
+    </AdminLayout>
   );
 }
 
