@@ -264,13 +264,12 @@ const Header = () => {
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between gap-3 sm:gap-6">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-2 sm:gap-3" data-testid="logo-link">
-              <div className="flex flex-col items-center">
-                <div className="text-navy text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
-                  <span className="text-gold">G</span>RAND <span className="text-gold">P</span>ALACE
-                </div>
-                <div className="text-navy text-[10px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] -mt-1 hidden sm:block">GENERAL TRADING L.L.C</div>
-              </div>
+            <Link to="/" className="flex items-center" data-testid="logo-link">
+              <img 
+                src="/logo.png" 
+                alt="Grand Palace General Trading" 
+                className="h-12 sm:h-14 md:h-16 w-auto object-contain"
+              />
             </Link>
 
             {/* Search Bar */}
