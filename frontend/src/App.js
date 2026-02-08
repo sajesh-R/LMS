@@ -558,11 +558,29 @@ const LoginPage = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { if (user) navigate(user.role === 'admin' ? '/admin' : '/account'); }, [user, navigate]);
+  useEffect(() => { 
+    if (user) {
+      // Check if email is verified
+      if (!user.email_verified && user.role !== 'admin') {
+        navigate('/verify-account');
+      } else {
+        navigate(user.role === 'admin' ? '/admin' : '/account');
+      }
+    }
+  }, [user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault(); setLoading(true);
-    try { const res = await login(email, password); toast.success('Welcome back!'); navigate(res.user.role === 'admin' ? '/admin' : '/account'); } catch (e) { toast.error(e.response?.data?.detail || 'Login failed'); }
+    try { 
+      const res = await login(email, password); 
+      toast.success('Welcome back!'); 
+      // Check if user needs to verify email
+      if (!res.user.email_verified && res.user.role !== 'admin') {
+        navigate('/verify-account');
+      } else {
+        navigate(res.user.role === 'admin' ? '/admin' : '/account');
+      }
+    } catch (e) { toast.error(e.response?.data?.detail || 'Login failed'); }
     setLoading(false);
   };
 
