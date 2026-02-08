@@ -1780,6 +1780,14 @@ async def get_admin_customers(admin: dict = Depends(require_admin), page: int = 
         {"role": "customer"}, 
         {"_id": 0, "password": 0, "email_otp": 0, "phone_otp": 0}
     ).skip(skip).limit(limit).to_list(limit)
+    
+    # Ensure email_verified field exists for all customers (default to False for older users)
+    for customer in customers:
+        if "email_verified" not in customer:
+            customer["email_verified"] = False
+        if "is_active" not in customer:
+            customer["is_active"] = True
+    
     return {"customers": customers, "total": total, "page": page, "pages": (total + limit - 1) // limit}
 
 # ==================== SEED DATA ====================
