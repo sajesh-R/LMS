@@ -73,11 +73,12 @@ function AdminLayout(props) {
       {/* Desktop Sidebar */}
       <aside className={cn('hidden lg:block fixed left-0 top-0 bottom-0 bg-navy z-40 shadow-xl transition-all', collapsed ? 'w-20' : 'w-64')}>
         <div className="flex flex-col h-full">
-          <div className={cn('flex items-center gap-3 px-4 py-5 border-b border-navy-light/20', collapsed && 'justify-center')}>
-            <div className="w-10 h-10 bg-gold rounded-lg flex items-center justify-center">
-              <Building className="h-6 w-6 text-navy-dark" />
-            </div>
-            {!collapsed && <div><h1 className="font-bold text-white">GPGT</h1><p className="text-xs text-gray-400">Admin</p></div>}
+          <div className={cn('flex items-center gap-3 px-4 py-4 border-b border-navy-light/20', collapsed && 'justify-center px-2')}>
+            {collapsed ? (
+              <img src="/logo.png" alt="GPGT" className="h-10 w-10 object-contain" />
+            ) : (
+              <img src="/logo.png" alt="Grand Palace General Trading" className="h-12 w-auto object-contain" />
+            )}
           </div>
           <nav className="flex-1 overflow-y-auto py-4 px-3">{menuItems.map(renderSection)}</nav>
           <div className={cn('border-t border-navy-light/20 p-4', collapsed && 'px-2')}>
