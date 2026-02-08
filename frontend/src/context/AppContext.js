@@ -94,6 +94,20 @@ export const AppProvider = ({ children }) => {
     setCart({ items: [], subtotal: 0, vat: 0, shipping: 0, total: 0 });
   };
 
+  const refreshUser = async () => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      try {
+        const res = await axios.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+        setUser(res.data);
+        return res.data;
+      } catch (e) {
+        console.error('Failed to refresh user', e);
+      }
+    }
+    return null;
+  };
+
   const addToCart = async (productId, quantity = 1) => {
     try {
       const params = sessionId ? { session_id: sessionId } : {};
