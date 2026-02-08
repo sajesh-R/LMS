@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 import { 
   Package, FileText, Grid, Settings, Users, Plus, Edit, Trash2, Eye, Search,
   ChevronLeft, Loader2, Download, Check, X, Image as ImageIcon, 
-  CreditCard, AlertCircle, Save, Percent, Building, LogOut, MessageSquare
+  CreditCard, AlertCircle, Save, Percent, Building, LogOut, MessageSquare,
+  CheckCircle, XCircle, RefreshCw, Mail, Phone, Shield
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,157 @@ import { Separator } from '@/components/ui/separator';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+
+// Admin Customers Management with Verification Status
+export const AdminCustomers = () => {
+  const { user, getAuthHeaders } = useApp();
+  const navigate = useNavigate();
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(null);
+
+  useEffect(() => {
+    if (!user || user.role !== 'admin') { navigate('/login'); return; }
+    fetchCustomers();
+  }, [user, navigate]);
+
+  const fetchCustomers = async () => {
+    try { 
+      const res = await axios.get(`${API}/admin/customers`, { headers: getAuthHeaders() }); 
+      setCustomers(res.data.customers); 
+    } catch (e) { toast.error('Failed to load customers'); }
+    setLoading(false);
+  };
+
+  const handleVerifyEmail = async (userId) => {
+    setActionLoading(userId);
+    try {
+      await axios.post(`${API}/admin/users/${userId}/verify-email`, {}, { headers: getAuthHeaders() });
+      toast.success('Email verified manually');
+      fetchCustomers();
+    } catch (e) { toast.error('Failed to verify email'); }
+    setActionLoading(null);
+  };
+
+  const handleResendOTP = async (userId) => {
+    setActionLoading(userId);
+    try {
+      await axios.post(`${API}/admin/users/${userId}/resend-otp`, {}, { headers: getAuthHeaders() });
+      toast.success('OTP sent to customer');
+    } catch (e) { toast.error(e.response?.data?.detail || 'Failed to send OTP'); }
+    setActionLoading(null);
+  };
+
+  const handleToggleStatus = async (userId) => {
+    setActionLoading(userId);
+    try {
+      const res = await axios.post(`${API}/admin/users/${userId}/toggle-status`, {}, { headers: getAuthHeaders() });
+      toast.success(res.data.message);
+      fetchCustomers();
+    } catch (e) { toast.error('Failed to update status'); }
+    setActionLoading(null);
+  };
+
+  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4">
+          <Link to="/admin" className="text-muted-foreground hover:text-gold"><ChevronLeft className="h-5 w-5" /></Link>
+          <h1 className="text-2xl font-bold text-navy">Customers</h1>
+          <Badge variant="secondary">{customers.length} total</Badge>
+        </div>
+      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Customer</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Phone</TableHead>
+                <TableHead className="text-center">Email Verified</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+                <TableHead>Joined</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {customers.map((customer) => (
+                <TableRow key={customer.id}>
+                  <TableCell className="font-medium">{customer.name}</TableCell>
+                  <TableCell>{customer.email}</TableCell>
+                  <TableCell>{customer.phone || '-'}</TableCell>
+                  <TableCell className="text-center">
+                    {customer.email_verified ? (
+                      <Badge className="bg-green-100 text-green-700">
+                        <CheckCircle className="h-3 w-3 mr-1" /> Yes
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-red-100 text-red-700">
+                        <XCircle className="h-3 w-3 mr-1" /> No
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Badge className={customer.is_active !== false ? 'bg-green-500' : 'bg-gray-500'}>
+                      {customer.is_active !== false ? 'Active' : 'Disabled'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {customer.created_at ? new Date(customer.created_at).toLocaleDateString() : '-'}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex gap-1 justify-end">
+                      {!customer.email_verified && (
+                        <>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleVerifyEmail(customer.id)}
+                            disabled={actionLoading === customer.id}
+                            title="Manually verify email"
+                          >
+                            {actionLoading === customer.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Shield className="h-3 w-3" />}
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleResendOTP(customer.id)}
+                            disabled={actionLoading === customer.id}
+                            title="Resend OTP"
+                          >
+                            {actionLoading === customer.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                          </Button>
+                        </>
+                      )}
+                      <Button 
+                        size="sm" 
+                        variant={customer.is_active !== false ? "destructive" : "default"}
+                        onClick={() => handleToggleStatus(customer.id)}
+                        disabled={actionLoading === customer.id}
+                        title={customer.is_active !== false ? 'Disable user' : 'Enable user'}
+                      >
+                        {actionLoading === customer.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 
+                          customer.is_active !== false ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />
+                        }
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {customers.length === 0 && (
+            <div className="text-center py-12 text-muted-foreground">No customers found</div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
 
 // Admin Products Management
 export const AdminProducts = () => {
