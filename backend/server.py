@@ -539,12 +539,23 @@ async def generate_invoice_pdf(order: dict) -> bytes:
 # ==================== AUTH ROUTES ====================
 
 @api_router.post("/auth/register")
-async def register(user: UserCreate):
+async def register(user: UserCreate, background_tasks: BackgroundTasks):
     existing = await db.users.find_one({"email": user.email})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     
+    # Check if phone exists (if provided)
+    if user.phone:
+        existing_phone = await db.users.find_one({"phone": user.phone})
+        if existing_phone:
+            raise HTTPException(status_code=400, detail="Phone number already registered")
+    
     user_id = str(uuid.uuid4())
+    
+    # Generate email OTP
+    email_otp = generate_otp()
+    otp_expiry = datetime.now(timezone.utc) + timedelta(minutes=OTP_EXPIRY_MINUTES)
+    
     user_doc = {
         "id": user_id,
         "email": user.email,
@@ -553,11 +564,36 @@ async def register(user: UserCreate):
         "phone": user.phone,
         "role": "customer",
         "addresses": [],
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        # Email verification fields
+        "email_verified": False,
+        "email_otp": email_otp,
+        "email_otp_expiry": otp_expiry.isoformat(),
+        "email_otp_attempts": 0,
+        "email_otp_locked_until": None,
+        "last_email_otp_sent_at": datetime.now(timezone.utc).isoformat(),
+        # Phone verification fields (for future)
+        "phone_verified": False,
+        "phone_otp": None,
+        "phone_otp_expiry": None,
+        "phone_otp_attempts": 0,
+        "phone_otp_locked_until": None,
+        "last_phone_otp_sent_at": None
     }
     await db.users.insert_one(user_doc)
+    
+    # Send OTP email in background
+    background_tasks.add_task(send_otp_email, user.email, email_otp, user.name)
+    
     token = create_token(user_id)
-    return {"token": token, "user": {k: v for k, v in user_doc.items() if k not in ["password", "_id"]}}
+    # Return user without sensitive OTP data
+    safe_user = {k: v for k, v in user_doc.items() if k not in ["password", "_id", "email_otp", "phone_otp"]}
+    return {
+        "token": token, 
+        "user": safe_user,
+        "requires_verification": True,
+        "message": "Registration successful! Please verify your email."
+    }
 
 @api_router.post("/auth/login")
 async def login(credentials: UserLogin):
@@ -566,7 +602,9 @@ async def login(credentials: UserLogin):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
     token = create_token(user["id"], user.get("role", "customer"))
-    return {"token": token, "user": {k: v for k, v in user.items() if k not in ["password", "_id"]}}
+    # Return user without sensitive OTP data
+    safe_user = {k: v for k, v in user.items() if k not in ["password", "_id", "email_otp", "phone_otp"]}
+    return {"token": token, "user": safe_user}
 
 @api_router.get("/auth/me")
 async def get_me(user: dict = Depends(require_auth)):
