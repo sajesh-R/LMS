@@ -634,6 +634,21 @@ async def update_profile(profile: ProfileUpdate, user: dict = Depends(require_au
     
     return {"message": "Profile updated successfully"}
 
+class AddressUpdate(BaseModel):
+    addresses: List[Dict[str, Any]]
+
+@api_router.put("/users/addresses")
+async def update_addresses(address_data: AddressUpdate, user: dict = Depends(require_auth)):
+    """Update user addresses"""
+    result = await db.users.update_one(
+        {"id": user["id"]}, 
+        {"$set": {"addresses": address_data.addresses, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {"message": "Addresses updated successfully"}
+
 # ==================== OTP VERIFICATION ROUTES ====================
 
 @api_router.post("/auth/verify-email")
