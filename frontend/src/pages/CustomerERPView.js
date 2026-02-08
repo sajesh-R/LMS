@@ -1,15 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import axios from 'axios';
 import { toast } from 'sonner';
-import {
-  Users, Search, Filter, ChevronLeft, Loader2, Eye, User, ShoppingCart,
-  DollarSign, Calendar, CheckCircle, XCircle, Mail, Phone, AlertTriangle
-} from 'lucide-react';
+import { Users, Search, Filter, ChevronLeft, Loader2, Eye, User } from 'lucide-react';
+import { DollarSign, Calendar, CheckCircle, Mail, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
