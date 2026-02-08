@@ -608,7 +608,8 @@ async def login(credentials: UserLogin):
 
 @api_router.get("/auth/me")
 async def get_me(user: dict = Depends(require_auth)):
-    return user
+    # Remove sensitive OTP data
+    return {k: v for k, v in user.items() if k not in ["email_otp", "phone_otp"]}
 
 class ProfileUpdate(BaseModel):
     name: Optional[str] = None
@@ -628,6 +629,128 @@ async def update_profile(profile: ProfileUpdate, user: dict = Depends(require_au
         raise HTTPException(status_code=404, detail="User not found")
     
     return {"message": "Profile updated successfully"}
+
+# ==================== OTP VERIFICATION ROUTES ====================
+
+@api_router.post("/auth/verify-email")
+async def verify_email_otp(request: OTPVerifyRequest, user: dict = Depends(require_auth)):
+    """Verify email OTP"""
+    # Get fresh user data from DB
+    db_user = await db.users.find_one({"id": user["id"]})
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check if already verified
+    if db_user.get("email_verified"):
+        return {"message": "Email already verified", "email_verified": True}
+    
+    # Check if locked
+    locked_until = db_user.get("email_otp_locked_until")
+    if locked_until:
+        locked_time = datetime.fromisoformat(locked_until.replace('Z', '+00:00'))
+        if datetime.now(timezone.utc) < locked_time:
+            remaining = int((locked_time - datetime.now(timezone.utc)).total_seconds() / 60)
+            raise HTTPException(status_code=429, detail=f"Too many attempts. Please try again in {remaining} minutes.")
+    
+    # Check OTP expiry
+    otp_expiry = db_user.get("email_otp_expiry")
+    if otp_expiry:
+        expiry_time = datetime.fromisoformat(otp_expiry.replace('Z', '+00:00'))
+        if datetime.now(timezone.utc) > expiry_time:
+            raise HTTPException(status_code=400, detail="OTP has expired. Please request a new one.")
+    
+    # Check attempts
+    attempts = db_user.get("email_otp_attempts", 0)
+    if attempts >= OTP_MAX_ATTEMPTS:
+        # Lock the account
+        lock_until = datetime.now(timezone.utc) + timedelta(minutes=OTP_LOCK_MINUTES)
+        await db.users.update_one(
+            {"id": user["id"]},
+            {"$set": {"email_otp_locked_until": lock_until.isoformat()}}
+        )
+        raise HTTPException(status_code=429, detail=f"Too many failed attempts. Account locked for {OTP_LOCK_MINUTES} minutes.")
+    
+    # Verify OTP
+    if request.otp != db_user.get("email_otp"):
+        # Increment attempts
+        await db.users.update_one(
+            {"id": user["id"]},
+            {"$inc": {"email_otp_attempts": 1}}
+        )
+        remaining_attempts = OTP_MAX_ATTEMPTS - attempts - 1
+        raise HTTPException(status_code=400, detail=f"Invalid OTP. {remaining_attempts} attempts remaining.")
+    
+    # Success - update user
+    await db.users.update_one(
+        {"id": user["id"]},
+        {"$set": {
+            "email_verified": True,
+            "email_otp": None,
+            "email_otp_expiry": None,
+            "email_otp_attempts": 0,
+            "email_otp_locked_until": None
+        }}
+    )
+    
+    return {"message": "Email verified successfully!", "email_verified": True}
+
+@api_router.post("/auth/resend-email-otp")
+async def resend_email_otp(user: dict = Depends(require_auth), background_tasks: BackgroundTasks = None):
+    """Resend email verification OTP"""
+    # Get fresh user data from DB
+    db_user = await db.users.find_one({"id": user["id"]})
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check if already verified
+    if db_user.get("email_verified"):
+        raise HTTPException(status_code=400, detail="Email is already verified")
+    
+    # Check cooldown
+    last_sent = db_user.get("last_email_otp_sent_at")
+    if last_sent:
+        last_sent_time = datetime.fromisoformat(last_sent.replace('Z', '+00:00'))
+        cooldown_end = last_sent_time + timedelta(seconds=OTP_RESEND_COOLDOWN_SECONDS)
+        if datetime.now(timezone.utc) < cooldown_end:
+            remaining = int((cooldown_end - datetime.now(timezone.utc)).total_seconds())
+            raise HTTPException(status_code=429, detail=f"Please wait {remaining} seconds before requesting a new OTP.")
+    
+    # Generate new OTP
+    new_otp = generate_otp()
+    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=OTP_EXPIRY_MINUTES)
+    
+    # Update user
+    await db.users.update_one(
+        {"id": user["id"]},
+        {"$set": {
+            "email_otp": new_otp,
+            "email_otp_expiry": new_expiry.isoformat(),
+            "email_otp_attempts": 0,
+            "email_otp_locked_until": None,
+            "last_email_otp_sent_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Send OTP email
+    if background_tasks:
+        background_tasks.add_task(send_otp_email, db_user["email"], new_otp, db_user.get("name", "User"))
+    else:
+        await send_otp_email(db_user["email"], new_otp, db_user.get("name", "User"))
+    
+    return {"message": "OTP sent successfully! Please check your email."}
+
+@api_router.get("/auth/verification-status")
+async def get_verification_status(user: dict = Depends(require_auth)):
+    """Get user's verification status"""
+    db_user = await db.users.find_one({"id": user["id"]}, {"_id": 0, "password": 0, "email_otp": 0, "phone_otp": 0})
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {
+        "email_verified": db_user.get("email_verified", False),
+        "phone_verified": db_user.get("phone_verified", False),
+        "can_checkout": db_user.get("email_verified", False)  # Email must be verified to checkout
+    }
 
 @api_router.post("/auth/admin/create")
 async def create_admin(user: UserCreate, admin: dict = Depends(require_admin)):
