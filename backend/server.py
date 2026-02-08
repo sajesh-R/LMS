@@ -1696,8 +1696,76 @@ async def get_recent_orders(admin: dict = Depends(require_admin), limit: int = 1
 async def get_customers(admin: dict = Depends(require_admin), page: int = 1, limit: int = 50):
     skip = (page - 1) * limit
     total = await db.users.count_documents({"role": "customer"})
-    customers = await db.users.find({"role": "customer"}, {"_id": 0, "password": 0}).skip(skip).limit(limit).to_list(limit)
+    customers = await db.users.find({"role": "customer"}, {"_id": 0, "password": 0, "email_otp": 0, "phone_otp": 0}).skip(skip).limit(limit).to_list(limit)
     return {"customers": customers, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+
+# ==================== ADMIN USER VERIFICATION MANAGEMENT ====================
+
+@api_router.post("/admin/users/{user_id}/verify-email")
+async def admin_verify_email(user_id: str, admin: dict = Depends(require_admin)):
+    """Admin: Manually verify a user's email"""
+    result = await db.users.update_one(
+        {"id": user_id},
+        {"$set": {
+            "email_verified": True,
+            "email_otp": None,
+            "email_otp_expiry": None,
+            "email_otp_attempts": 0,
+            "email_otp_locked_until": None
+        }}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "User email verified manually by admin"}
+
+@api_router.post("/admin/users/{user_id}/resend-otp")
+async def admin_resend_otp(user_id: str, admin: dict = Depends(require_admin), background_tasks: BackgroundTasks = None):
+    """Admin: Resend OTP to a user"""
+    db_user = await db.users.find_one({"id": user_id})
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if db_user.get("email_verified"):
+        raise HTTPException(status_code=400, detail="User email is already verified")
+    
+    # Generate new OTP
+    new_otp = generate_otp()
+    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=OTP_EXPIRY_MINUTES)
+    
+    # Update user
+    await db.users.update_one(
+        {"id": user_id},
+        {"$set": {
+            "email_otp": new_otp,
+            "email_otp_expiry": new_expiry.isoformat(),
+            "email_otp_attempts": 0,
+            "email_otp_locked_until": None,
+            "last_email_otp_sent_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Send OTP email
+    if background_tasks:
+        background_tasks.add_task(send_otp_email, db_user["email"], new_otp, db_user.get("name", "User"))
+    else:
+        await send_otp_email(db_user["email"], new_otp, db_user.get("name", "User"))
+    
+    return {"message": f"OTP sent to {db_user['email']}"}
+
+@api_router.post("/admin/users/{user_id}/toggle-status")
+async def admin_toggle_user_status(user_id: str, admin: dict = Depends(require_admin)):
+    """Admin: Enable/Disable a user account"""
+    db_user = await db.users.find_one({"id": user_id})
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    new_status = not db_user.get("is_active", True)
+    await db.users.update_one(
+        {"id": user_id},
+        {"$set": {"is_active": new_status}}
+    )
+    
+    return {"message": f"User {'enabled' if new_status else 'disabled'}", "is_active": new_status}
 
 # ==================== SEED DATA ====================
 
