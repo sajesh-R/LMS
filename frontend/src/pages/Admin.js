@@ -27,16 +27,17 @@ const API = `${BACKEND_URL}/api`;
 
 // Admin Customers Management with Verification Status
 export const AdminCustomers = () => {
-  const { user, getAuthHeaders } = useApp();
+  const { user, getAuthHeaders, loading: userLoading } = useApp();
   const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
 
   useEffect(() => {
+    if (userLoading) return; // Wait for user to load
     if (!user || user.role !== 'admin') { navigate('/login'); return; }
     fetchCustomers();
-  }, [user, navigate]);
+  }, [user, userLoading]);
 
   const fetchCustomers = async () => {
     try { 
