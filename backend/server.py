@@ -1936,6 +1936,1064 @@ async def get_admin_customers(admin: dict = Depends(require_admin), page: int = 
     
     return {"customers": customers, "total": total, "page": page, "pages": (total + limit - 1) // limit}
 
+# ==================== ERP-LITE: ENHANCED DASHBOARD ====================
+
+@api_router.get("/erp/dashboard/kpis")
+async def get_erp_dashboard_kpis(admin: dict = Depends(require_admin)):
+    """Get comprehensive ERP-style dashboard KPIs"""
+    now = datetime.now(timezone.utc)
+    thirty_days_ago = now - timedelta(days=30)
+    
+    # Order KPIs
+    total_orders = await db.orders.count_documents({})
+    pending_orders = await db.orders.count_documents({"status": {"$in": ["pending", "new"]}})
+    completed_orders = await db.orders.count_documents({"status": {"$in": ["delivered", "closed"]}})
+    cancelled_orders = await db.orders.count_documents({"status": "cancelled"})
+    
+    # Financial KPIs - Total Revenue from completed orders
+    revenue_pipeline = [
+        {"$match": {"status": {"$in": ["delivered", "closed", "invoiced"]}}},
+        {"$group": {"_id": None, "total": {"$sum": "$total"}}}
+    ]
+    revenue_result = await db.orders.aggregate(revenue_pipeline).to_list(1)
+    total_revenue = revenue_result[0]["total"] if revenue_result else 0
+    
+    # Paid Amount
+    paid_pipeline = [
+        {"$match": {"payment_status": "paid"}},
+        {"$group": {"_id": None, "total": {"$sum": "$total"}}}
+    ]
+    paid_result = await db.orders.aggregate(paid_pipeline).to_list(1)
+    paid_amount = paid_result[0]["total"] if paid_result else 0
+    
+    # Unpaid/Outstanding Amount
+    unpaid_pipeline = [
+        {"$match": {"payment_status": {"$in": ["pending", "unpaid", "partial", "cod"]}}},
+        {"$group": {"_id": None, "total": {"$sum": "$total"}}}
+    ]
+    unpaid_result = await db.orders.aggregate(unpaid_pipeline).to_list(1)
+    unpaid_amount = unpaid_result[0]["total"] if unpaid_result else 0
+    
+    # Product KPIs
+    total_products = await db.products.count_documents({})
+    low_stock_products = await db.products.count_documents({
+        "$expr": {"$lte": ["$stock", {"$ifNull": ["$reorder_level", 10]}]}
+    })
+    out_of_stock_products = await db.products.count_documents({"stock": {"$lte": 0}})
+    
+    # Total Stock Value (cost_price * stock)
+    stock_value_pipeline = [
+        {"$match": {"is_active": True}},
+        {"$group": {
+            "_id": None, 
+            "total": {"$sum": {"$multiply": [
+                {"$ifNull": ["$cost_price", {"$multiply": ["$price", 0.7]}]},  # Default cost = 70% of price
+                "$stock"
+            ]}}
+        }}
+    ]
+    stock_value_result = await db.products.aggregate(stock_value_pipeline).to_list(1)
+    total_stock_value = stock_value_result[0]["total"] if stock_value_result else 0
+    
+    # Customer KPIs
+    total_customers = await db.users.count_documents({"role": "customer"})
+    new_customers_30_days = await db.users.count_documents({
+        "role": "customer",
+        "created_at": {"$gte": thirty_days_ago.isoformat()}
+    })
+    verified_customers = await db.users.count_documents({
+        "role": "customer",
+        "email_verified": True
+    })
+    
+    # Invoice KPIs
+    total_invoices = await db.invoices.count_documents({})
+    unpaid_invoices = await db.invoices.count_documents({"payment_status": {"$in": ["unpaid", "draft"]}})
+    overdue_invoices = await db.invoices.count_documents({
+        "payment_status": {"$in": ["unpaid", "overdue"]},
+        "due_date": {"$lt": now.isoformat()}
+    })
+    
+    # Monthly Revenue (last 6 months)
+    monthly_revenue = []
+    for i in range(5, -1, -1):
+        month_start = (now.replace(day=1) - timedelta(days=i*30)).replace(day=1)
+        if i > 0:
+            month_end = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1)
+        else:
+            month_end = now
+        
+        month_pipeline = [
+            {"$match": {
+                "created_at": {"$gte": month_start.isoformat(), "$lt": month_end.isoformat()},
+                "status": {"$nin": ["cancelled"]}
+            }},
+            {"$group": {"_id": None, "total": {"$sum": "$total"}}}
+        ]
+        month_result = await db.orders.aggregate(month_pipeline).to_list(1)
+        monthly_revenue.append({
+            "month": month_start.strftime("%b %Y"),
+            "revenue": round(month_result[0]["total"], 2) if month_result else 0
+        })
+    
+    # Order Status Distribution
+    status_pipeline = [
+        {"$group": {"_id": "$status", "count": {"$sum": 1}}}
+    ]
+    status_result = await db.orders.aggregate(status_pipeline).to_list(20)
+    order_status_distribution = [
+        {"status": item["_id"] or "unknown", "count": item["count"]}
+        for item in status_result
+    ]
+    
+    return {
+        # Order KPIs
+        "total_orders": total_orders,
+        "pending_orders": pending_orders,
+        "completed_orders": completed_orders,
+        "cancelled_orders": cancelled_orders,
+        
+        # Financial KPIs
+        "total_revenue": round(total_revenue, 2),
+        "paid_amount": round(paid_amount, 2),
+        "unpaid_amount": round(unpaid_amount, 2),
+        
+        # Product KPIs
+        "total_products": total_products,
+        "low_stock_products": low_stock_products,
+        "out_of_stock_products": out_of_stock_products,
+        "total_stock_value": round(total_stock_value, 2),
+        
+        # Customer KPIs
+        "total_customers": total_customers,
+        "new_customers_30_days": new_customers_30_days,
+        "verified_customers": verified_customers,
+        
+        # Invoice KPIs
+        "total_invoices": total_invoices,
+        "unpaid_invoices": unpaid_invoices,
+        "overdue_invoices": overdue_invoices,
+        
+        # Charts data
+        "monthly_revenue": monthly_revenue,
+        "order_status_distribution": order_status_distribution
+    }
+
+# ==================== ERP-LITE: INVOICE MANAGEMENT ====================
+
+async def get_next_invoice_number() -> str:
+    """Generate next invoice number in format INV-0001"""
+    settings = await get_settings()
+    prefix = settings.get("invoice_prefix", "INV-")
+    
+    # Get the last invoice
+    last_invoice = await db.invoices.find_one(
+        {}, 
+        {"invoice_number": 1, "_id": 0},
+        sort=[("created_at", -1)]
+    )
+    
+    if last_invoice and last_invoice.get("invoice_number"):
+        try:
+            num_str = last_invoice["invoice_number"].replace(prefix, "")
+            next_num = int(num_str) + 1
+        except:
+            next_num = settings.get("invoice_starting_number", 1)
+    else:
+        next_num = settings.get("invoice_starting_number", 1)
+    
+    return f"{prefix}{str(next_num).zfill(4)}"
+
+class InvoiceCreate(BaseModel):
+    order_id: str
+    due_date: Optional[str] = None
+    discount: float = 0.0
+    notes: Optional[str] = None
+
+class InvoiceUpdate(BaseModel):
+    due_date: Optional[str] = None
+    payment_status: Optional[str] = None
+    paid_amount: Optional[float] = None
+    discount: Optional[float] = None
+    notes: Optional[str] = None
+
+class PaymentRecord(BaseModel):
+    invoice_id: str
+    amount: float
+    payment_method: str
+    reference: Optional[str] = None
+    notes: Optional[str] = None
+
+@api_router.post("/erp/invoices")
+async def create_invoice(data: InvoiceCreate, admin: dict = Depends(require_admin)):
+    """Create invoice from order"""
+    order = await db.orders.find_one({"id": data.order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    # Check if invoice already exists for this order
+    existing = await db.invoices.find_one({"order_id": data.order_id})
+    if existing:
+        raise HTTPException(status_code=400, detail="Invoice already exists for this order")
+    
+    settings = await get_settings()
+    invoice_number = await get_next_invoice_number()
+    
+    # Get customer info
+    customer = None
+    if order.get("user_id"):
+        customer = await db.users.find_one({"id": order["user_id"]}, {"_id": 0, "password": 0})
+    
+    # Calculate totals
+    subtotal = order.get("subtotal", 0)
+    discount = data.discount
+    tax_rate = settings.get("vat_percentage", 5)
+    tax_amount = (subtotal - discount) * (tax_rate / 100)
+    shipping = order.get("shipping_cost", 0)
+    total_amount = subtotal - discount + tax_amount + shipping
+    
+    # Set due date (default 30 days from now)
+    if data.due_date:
+        due_date = data.due_date
+    else:
+        due_date = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    
+    invoice_doc = {
+        "id": str(uuid.uuid4()),
+        "invoice_number": invoice_number,
+        "order_id": data.order_id,
+        "order_number": order.get("order_number"),
+        "customer_id": order.get("user_id"),
+        "customer_name": order.get("shipping_address", {}).get("full_name", customer.get("name") if customer else ""),
+        "customer_email": order.get("customer_email", customer.get("email") if customer else ""),
+        "customer_phone": order.get("shipping_address", {}).get("phone", customer.get("phone") if customer else ""),
+        "customer_address": order.get("shipping_address"),
+        
+        "invoice_date": datetime.now(timezone.utc).isoformat(),
+        "due_date": due_date,
+        
+        "items": [
+            {
+                "description": item.get("product_name"),
+                "sku": item.get("sku"),
+                "quantity": item.get("quantity"),
+                "unit_price": item.get("unit_price"),
+                "total": item.get("total_price")
+            }
+            for item in order.get("items", [])
+        ],
+        
+        "subtotal": round(subtotal, 2),
+        "tax_rate": tax_rate,
+        "tax_amount": round(tax_amount, 2),
+        "discount": round(discount, 2),
+        "shipping": round(shipping, 2),
+        "total_amount": round(total_amount, 2),
+        
+        "payment_status": "unpaid",
+        "paid_amount": 0.0,
+        
+        "notes": data.notes,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "created_by": admin["id"]
+    }
+    
+    await db.invoices.insert_one(invoice_doc)
+    
+    # Update order status to invoiced
+    await db.orders.update_one(
+        {"id": data.order_id},
+        {"$set": {"status": "invoiced", "invoice_number": invoice_number, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {"invoice_id": invoice_doc["id"], "invoice_number": invoice_number, "message": "Invoice created successfully"}
+
+@api_router.get("/erp/invoices")
+async def get_invoices(
+    admin: dict = Depends(require_admin),
+    status: Optional[str] = None,
+    page: int = 1,
+    limit: int = 50
+):
+    """Get all invoices with optional status filter"""
+    query = {}
+    if status:
+        query["payment_status"] = status
+    
+    skip = (page - 1) * limit
+    total = await db.invoices.count_documents(query)
+    invoices = await db.invoices.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    return {"invoices": invoices, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+
+@api_router.get("/erp/invoices/{invoice_id}")
+async def get_invoice(invoice_id: str, admin: dict = Depends(require_admin)):
+    """Get single invoice"""
+    invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return invoice
+
+@api_router.put("/erp/invoices/{invoice_id}")
+async def update_invoice(invoice_id: str, data: InvoiceUpdate, admin: dict = Depends(require_admin)):
+    """Update invoice"""
+    update_data = {k: v for k, v in data.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No data to update")
+    
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    result = await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    return {"message": "Invoice updated successfully"}
+
+@api_router.post("/erp/invoices/{invoice_id}/record-payment")
+async def record_invoice_payment(invoice_id: str, data: PaymentRecord, admin: dict = Depends(require_admin)):
+    """Record payment against invoice"""
+    invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    new_paid_amount = invoice.get("paid_amount", 0) + data.amount
+    total_amount = invoice.get("total_amount", 0)
+    
+    # Determine payment status
+    if new_paid_amount >= total_amount:
+        payment_status = "paid"
+    elif new_paid_amount > 0:
+        payment_status = "partial"
+    else:
+        payment_status = "unpaid"
+    
+    # Record payment in history
+    payment_record = {
+        "id": str(uuid.uuid4()),
+        "amount": data.amount,
+        "payment_method": data.payment_method,
+        "reference": data.reference,
+        "notes": data.notes,
+        "recorded_by": admin["id"],
+        "recorded_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.invoices.update_one(
+        {"id": invoice_id},
+        {
+            "$set": {
+                "paid_amount": round(new_paid_amount, 2),
+                "payment_status": payment_status,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            },
+            "$push": {"payment_history": payment_record}
+        }
+    )
+    
+    # Update order payment status if fully paid
+    if payment_status == "paid" and invoice.get("order_id"):
+        await db.orders.update_one(
+            {"id": invoice["order_id"]},
+            {"$set": {"payment_status": "paid", "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    
+    return {"message": "Payment recorded", "new_paid_amount": round(new_paid_amount, 2), "payment_status": payment_status}
+
+@api_router.get("/erp/invoices/{invoice_id}/pdf")
+async def download_erp_invoice_pdf(invoice_id: str, admin: dict = Depends(require_admin)):
+    """Download invoice as PDF"""
+    invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    settings = await get_settings()
+    pdf_bytes = await generate_erp_invoice_pdf(invoice, settings)
+    pdf_base64 = base64.b64encode(pdf_bytes).decode()
+    
+    return {
+        "filename": f"{invoice['invoice_number']}.pdf",
+        "content": pdf_base64,
+        "content_type": "application/pdf"
+    }
+
+async def generate_erp_invoice_pdf(invoice: dict, settings: dict) -> bytes:
+    """Generate professional invoice PDF with customizable columns"""
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=30, leftMargin=30, topMargin=30, bottomMargin=30)
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    # Custom styles
+    title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=28, textColor=colors.HexColor('#1e3a5f'), alignment=TA_CENTER, spaceAfter=5)
+    company_style = ParagraphStyle('Company', parent=styles['Normal'], fontSize=10, textColor=colors.HexColor('#666666'), alignment=TA_CENTER)
+    header_style = ParagraphStyle('Header', parent=styles['Heading2'], fontSize=14, textColor=colors.HexColor('#1e3a5f'), spaceAfter=10)
+    normal_style = ParagraphStyle('Normal', parent=styles['Normal'], fontSize=10, leading=14)
+    invoice_title = ParagraphStyle('InvoiceTitle', parent=styles['Heading1'], fontSize=24, textColor=colors.HexColor('#d4af37'), alignment=TA_RIGHT)
+    
+    # Company Info
+    company_name = settings.get('company_name', 'Grand Palace General Trading')
+    company_address = settings.get('company_address', 'Dubai, UAE')
+    company_phone = settings.get('company_phone', '+971 4 456 7890')
+    company_email = settings.get('company_email', 'info@gpgt.ae')
+    company_trn = settings.get('company_trn', '') or settings.get('vat_trn', '')
+    
+    # Header
+    elements.append(Paragraph(company_name, title_style))
+    elements.append(Paragraph(f"{company_address} | Tel: {company_phone} | Email: {company_email}", company_style))
+    if company_trn:
+        elements.append(Paragraph(f"TRN: {company_trn}", company_style))
+    elements.append(Spacer(1, 20))
+    
+    # Invoice title
+    elements.append(Paragraph("TAX INVOICE", invoice_title))
+    elements.append(Spacer(1, 10))
+    
+    # Invoice info
+    status_color = '#28a745' if invoice.get('payment_status') == 'paid' else '#dc3545'
+    invoice_info = [
+        ["Invoice Number:", invoice.get('invoice_number', ''), "Invoice Date:", invoice.get('invoice_date', '')[:10] if invoice.get('invoice_date') else ''],
+        ["Order Number:", invoice.get('order_number', ''), "Due Date:", invoice.get('due_date', '')[:10] if invoice.get('due_date') else 'On Receipt'],
+        ["Status:", invoice.get('payment_status', 'UNPAID').upper(), "", ""]
+    ]
+    info_table = Table(invoice_info, colWidths=[90, 150, 90, 150])
+    info_table.setStyle(TableStyle([
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+        ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),
+        ('TEXTCOLOR', (1, 2), (1, 2), colors.HexColor(status_color)),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+    ]))
+    elements.append(info_table)
+    elements.append(Spacer(1, 20))
+    
+    # Bill To
+    elements.append(Paragraph("Bill To:", header_style))
+    address = invoice.get('customer_address', {}) or {}
+    customer_info = f"<b>{invoice.get('customer_name', '')}</b><br/>"
+    if address.get('address_line1'):
+        customer_info += f"{address.get('address_line1', '')}<br/>"
+    if address.get('city') or address.get('emirate'):
+        customer_info += f"{address.get('city', '')}, {address.get('emirate', '')}<br/>"
+    customer_info += f"Phone: {invoice.get('customer_phone', '')}<br/>"
+    customer_info += f"Email: {invoice.get('customer_email', '')}"
+    elements.append(Paragraph(customer_info, normal_style))
+    elements.append(Spacer(1, 20))
+    
+    # Items table
+    elements.append(Paragraph("Invoice Items:", header_style))
+    
+    # Build items table with customizable columns
+    invoice_columns = settings.get('invoice_columns', [
+        {"key": "item", "label": "Item Description", "visible": True},
+        {"key": "quantity", "label": "Qty", "visible": True},
+        {"key": "unit_price", "label": "Unit Price", "visible": True},
+        {"key": "total", "label": "Total", "visible": True}
+    ])
+    
+    header_row = ["#"]
+    for col in invoice_columns:
+        if col.get("visible", True):
+            header_row.append(col.get("label", col.get("key", "")))
+    
+    items_data = [header_row]
+    currency = settings.get('currency', 'AED')
+    
+    for idx, item in enumerate(invoice.get('items', []), 1):
+        row = [str(idx)]
+        for col in invoice_columns:
+            if col.get("visible", True):
+                key = col.get("key", "")
+                if key == "item":
+                    row.append(item.get('description', item.get('product_name', '')))
+                elif key == "quantity":
+                    row.append(str(item.get('quantity', 0)))
+                elif key == "unit_price":
+                    row.append(f"{currency} {item.get('unit_price', 0):.2f}")
+                elif key == "total":
+                    row.append(f"{currency} {item.get('total', item.get('total_price', 0)):.2f}")
+                else:
+                    row.append(str(item.get(key, '')))
+        items_data.append(row)
+    
+    num_cols = len(header_row)
+    col_widths = [30] + [int((450 - 30) / (num_cols - 1))] * (num_cols - 1)
+    
+    items_table = Table(items_data, colWidths=col_widths)
+    items_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1e3a5f')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('ALIGN', (1, 0), (1, -1), 'LEFT'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#dddddd')),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f9f9f9')]),
+    ]))
+    elements.append(items_table)
+    elements.append(Spacer(1, 20))
+    
+    # Totals
+    vat_rate = settings.get('vat_percentage', 5)
+    totals_data = [
+        ["Subtotal:", f"{currency} {invoice.get('subtotal', 0):.2f}"],
+    ]
+    if invoice.get('discount', 0) > 0:
+        totals_data.append(["Discount:", f"-{currency} {invoice.get('discount', 0):.2f}"])
+    totals_data.append([f"VAT ({vat_rate}%):", f"{currency} {invoice.get('tax_amount', 0):.2f}"])
+    if invoice.get('shipping', 0) > 0:
+        totals_data.append(["Shipping:", f"{currency} {invoice.get('shipping', 0):.2f}"])
+    totals_data.append(["TOTAL:", f"{currency} {invoice.get('total_amount', 0):.2f}"])
+    if invoice.get('paid_amount', 0) > 0:
+        totals_data.append(["Paid:", f"-{currency} {invoice.get('paid_amount', 0):.2f}"])
+        balance = invoice.get('total_amount', 0) - invoice.get('paid_amount', 0)
+        totals_data.append(["Balance Due:", f"{currency} {balance:.2f}"])
+    
+    totals_table = Table(totals_data, colWidths=[380, 100])
+    totals_table.setStyle(TableStyle([
+        ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+        ('TEXTCOLOR', (0, -1), (-1, -1), colors.HexColor('#d4af37')),
+        ('LINEABOVE', (0, -1), (-1, -1), 2, colors.HexColor('#d4af37')),
+        ('TOPPADDING', (0, -1), (-1, -1), 8),
+    ]))
+    elements.append(totals_table)
+    elements.append(Spacer(1, 30))
+    
+    # Bank details
+    if settings.get('show_bank_details') and settings.get('bank_details'):
+        bank = settings['bank_details']
+        elements.append(Paragraph("Bank Details:", header_style))
+        bank_info = f"Bank: {bank.get('bank_name', '')}<br/>"
+        bank_info += f"Account Name: {bank.get('account_name', '')}<br/>"
+        bank_info += f"Account Number: {bank.get('account_number', '')}<br/>"
+        if bank.get('iban'):
+            bank_info += f"IBAN: {bank.get('iban', '')}<br/>"
+        if bank.get('swift_code'):
+            bank_info += f"Swift Code: {bank.get('swift_code', '')}"
+        elements.append(Paragraph(bank_info, normal_style))
+        elements.append(Spacer(1, 20))
+    
+    # Notes
+    if invoice.get('notes'):
+        elements.append(Paragraph("Notes:", header_style))
+        elements.append(Paragraph(invoice['notes'], normal_style))
+        elements.append(Spacer(1, 10))
+    
+    # Terms
+    terms = settings.get('invoice_terms', 'Payment due within 30 days.')
+    if terms:
+        elements.append(Paragraph("Terms & Conditions:", header_style))
+        elements.append(Paragraph(terms, normal_style))
+        elements.append(Spacer(1, 20))
+    
+    # Footer
+    footer_text = settings.get('invoice_footer_text', 'Thank you for your business!')
+    footer_style = ParagraphStyle('Footer', parent=styles['Normal'], fontSize=10, textColor=colors.HexColor('#888888'), alignment=TA_CENTER)
+    elements.append(Paragraph(footer_text, footer_style))
+    elements.append(Paragraph(f"{company_name} - Your Trusted Partner", footer_style))
+    
+    doc.build(elements)
+    return buffer.getvalue()
+
+@api_router.post("/erp/invoices/{invoice_id}/send-email")
+async def send_invoice_email(invoice_id: str, background_tasks: BackgroundTasks, admin: dict = Depends(require_admin)):
+    """Send invoice to customer via email"""
+    invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    if not invoice.get("customer_email"):
+        raise HTTPException(status_code=400, detail="Customer email not available")
+    
+    settings = await get_settings()
+    
+    # Generate PDF
+    pdf_bytes = await generate_erp_invoice_pdf(invoice, settings)
+    pdf_base64 = base64.b64encode(pdf_bytes).decode()
+    
+    # Send email with attachment
+    if not SENDGRID_API_KEY:
+        return {"message": "Email service not configured", "status": "skipped"}
+    
+    try:
+        company_name = settings.get("company_name", "Grand Palace General Trading")
+        currency = settings.get("currency", "AED")
+        
+        html_content = f"""
+        <html>
+        <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background: linear-gradient(135deg, #1e3a5f 0%, #2a4a70 100%); padding: 30px; text-align: center;">
+                <h1 style="color: #d4af37; margin: 0;">{company_name}</h1>
+                <p style="color: #fff; margin: 10px 0;">Invoice #{invoice['invoice_number']}</p>
+            </div>
+            <div style="padding: 30px;">
+                <h2 style="color: #1e3a5f;">Dear {invoice.get('customer_name', 'Customer')},</h2>
+                <p>Please find attached your invoice for order #{invoice.get('order_number', '')}.</p>
+                
+                <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                    <table style="width: 100%;">
+                        <tr><td style="padding: 5px 0;"><strong>Invoice Number:</strong></td><td style="text-align: right;">{invoice['invoice_number']}</td></tr>
+                        <tr><td style="padding: 5px 0;"><strong>Invoice Date:</strong></td><td style="text-align: right;">{invoice.get('invoice_date', '')[:10]}</td></tr>
+                        <tr><td style="padding: 5px 0;"><strong>Due Date:</strong></td><td style="text-align: right;">{invoice.get('due_date', '')[:10] if invoice.get('due_date') else 'On Receipt'}</td></tr>
+                        <tr><td style="padding: 5px 0; border-top: 2px solid #d4af37;"><strong style="font-size: 18px;">Total Amount:</strong></td><td style="text-align: right; border-top: 2px solid #d4af37;"><strong style="font-size: 18px; color: #d4af37;">{currency} {invoice.get('total_amount', 0):.2f}</strong></td></tr>
+                    </table>
+                </div>
+                
+                <p>If you have any questions about this invoice, please don't hesitate to contact us.</p>
+            </div>
+            <div style="background: #1e3a5f; padding: 20px; text-align: center;">
+                <p style="color: #fff; margin: 0;">{settings.get('company_phone', '')} | {settings.get('company_email', '')}</p>
+                <p style="color: #d4af37; margin: 5px 0 0;">Thank you for your business!</p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        from sendgrid.helpers.mail import Attachment, FileContent, FileName, FileType, Disposition
+        
+        message = Mail(
+            from_email=SENDER_EMAIL,
+            to_emails=invoice["customer_email"],
+            subject=f"Invoice {invoice['invoice_number']} from {company_name}",
+            html_content=html_content
+        )
+        
+        # Attach PDF
+        attachment = Attachment(
+            FileContent(pdf_base64),
+            FileName(f"{invoice['invoice_number']}.pdf"),
+            FileType('application/pdf'),
+            Disposition('attachment')
+        )
+        message.attachment = attachment
+        
+        sg = SendGridAPIClient(SENDGRID_API_KEY)
+        sg.send(message)
+        
+        # Update invoice status to sent
+        await db.invoices.update_one(
+            {"id": invoice_id},
+            {"$set": {"payment_status": "sent" if invoice.get("payment_status") == "draft" else invoice.get("payment_status"), "sent_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        
+        return {"message": "Invoice sent successfully", "status": "sent"}
+    except Exception as e:
+        logger.error(f"Failed to send invoice email: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
+# ==================== ERP-LITE: ENHANCED ORDER MANAGEMENT ====================
+
+ORDER_STATUSES = [
+    "new", "confirmed", "processing", "ready_to_ship", 
+    "shipped", "delivered", "invoiced", "closed", "cancelled"
+]
+
+@api_router.get("/erp/orders")
+async def get_erp_orders(
+    admin: dict = Depends(require_admin),
+    status: Optional[str] = None,
+    payment_status: Optional[str] = None,
+    page: int = 1,
+    limit: int = 50
+):
+    """Get orders with ERP-enhanced data"""
+    query = {}
+    if status:
+        query["status"] = status
+    if payment_status:
+        query["payment_status"] = payment_status
+    
+    skip = (page - 1) * limit
+    total = await db.orders.count_documents(query)
+    orders = await db.orders.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    # Enrich with invoice info
+    for order in orders:
+        invoice = await db.invoices.find_one({"order_id": order["id"]}, {"_id": 0, "invoice_number": 1, "payment_status": 1})
+        order["invoice"] = invoice
+    
+    return {"orders": orders, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+
+@api_router.put("/erp/orders/{order_id}/status")
+async def update_erp_order_status(order_id: str, status: str, admin: dict = Depends(require_admin)):
+    """Update order status with ERP lifecycle"""
+    if status not in ORDER_STATUSES:
+        raise HTTPException(status_code=400, detail=f"Invalid status. Valid: {', '.join(ORDER_STATUSES)}")
+    
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    # Add status history entry
+    status_entry = {
+        "status": status,
+        "changed_by": admin["id"],
+        "changed_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.orders.update_one(
+        {"id": order_id},
+        {
+            "$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()},
+            "$push": {"status_history": status_entry}
+        }
+    )
+    
+    return {"message": f"Order status updated to {status}"}
+
+@api_router.get("/erp/orders/{order_id}/timeline")
+async def get_order_timeline(order_id: str, admin: dict = Depends(require_admin)):
+    """Get order status timeline"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    timeline = order.get("status_history", [])
+    if not timeline:
+        # Create initial entry
+        timeline = [{
+            "status": "new",
+            "changed_at": order.get("created_at")
+        }]
+    
+    return {"order_id": order_id, "current_status": order.get("status"), "timeline": timeline}
+
+# ==================== ERP-LITE: CUSTOMER ERP VIEW ====================
+
+@api_router.get("/erp/customers")
+async def get_erp_customers(
+    admin: dict = Depends(require_admin),
+    filter_type: Optional[str] = None,  # high_value, pending_payments, new
+    page: int = 1,
+    limit: int = 50
+):
+    """Get customers with ERP-enhanced data"""
+    query = {"role": "customer"}
+    
+    skip = (page - 1) * limit
+    customers = await db.users.find(query, {"_id": 0, "password": 0, "email_otp": 0}).skip(skip).limit(limit).to_list(limit)
+    
+    # Enrich with order/payment stats
+    enriched_customers = []
+    for customer in customers:
+        # Get order stats
+        orders = await db.orders.find({"user_id": customer["id"]}, {"_id": 0}).to_list(1000)
+        
+        total_orders = len(orders)
+        total_purchase_value = sum(o.get("total", 0) for o in orders)
+        total_paid = sum(o.get("total", 0) for o in orders if o.get("payment_status") == "paid")
+        outstanding_balance = total_purchase_value - total_paid
+        last_order_date = orders[0].get("created_at") if orders else None
+        
+        customer_data = {
+            **customer,
+            "total_orders": total_orders,
+            "total_purchase_value": round(total_purchase_value, 2),
+            "total_paid_amount": round(total_paid, 2),
+            "outstanding_balance": round(outstanding_balance, 2),
+            "last_order_date": last_order_date,
+            "email_verified": customer.get("email_verified", False),
+            "phone_verified": customer.get("phone_verified", False),
+            "is_active": customer.get("is_active", True)
+        }
+        
+        # Apply filters
+        if filter_type == "high_value" and total_purchase_value < 5000:
+            continue
+        if filter_type == "pending_payments" and outstanding_balance <= 0:
+            continue
+        
+        enriched_customers.append(customer_data)
+    
+    return {"customers": enriched_customers, "total": len(enriched_customers)}
+
+@api_router.get("/erp/customers/{customer_id}")
+async def get_erp_customer_detail(customer_id: str, admin: dict = Depends(require_admin)):
+    """Get detailed customer ERP view"""
+    customer = await db.users.find_one({"id": customer_id}, {"_id": 0, "password": 0, "email_otp": 0})
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    
+    # Get all orders
+    orders = await db.orders.find({"user_id": customer_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    # Get all invoices
+    invoices = await db.invoices.find({"customer_id": customer_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    # Calculate stats
+    total_orders = len(orders)
+    total_purchase_value = sum(o.get("total", 0) for o in orders)
+    total_paid = sum(o.get("total", 0) for o in orders if o.get("payment_status") == "paid")
+    outstanding_balance = total_purchase_value - total_paid
+    
+    return {
+        **customer,
+        "total_orders": total_orders,
+        "total_purchase_value": round(total_purchase_value, 2),
+        "total_paid_amount": round(total_paid, 2),
+        "outstanding_balance": round(outstanding_balance, 2),
+        "last_order_date": orders[0].get("created_at") if orders else None,
+        "orders": orders[:10],  # Last 10 orders
+        "invoices": invoices[:10]  # Last 10 invoices
+    }
+
+# ==================== ERP-LITE: REPORTS ====================
+
+class ReportRequest(BaseModel):
+    report_type: str  # sales, invoice, payments, products, customers, stock
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    format: str = "json"  # json, csv
+
+@api_router.post("/erp/reports/generate")
+async def generate_report(data: ReportRequest, admin: dict = Depends(require_admin)):
+    """Generate various reports"""
+    now = datetime.now(timezone.utc)
+    start_date = data.start_date or (now - timedelta(days=30)).isoformat()
+    end_date = data.end_date or now.isoformat()
+    
+    date_query = {"created_at": {"$gte": start_date, "$lte": end_date}}
+    
+    if data.report_type == "sales":
+        # Daily sales report
+        pipeline = [
+            {"$match": {**date_query, "status": {"$nin": ["cancelled"]}}},
+            {"$group": {
+                "_id": {"$substr": ["$created_at", 0, 10]},
+                "order_count": {"$sum": 1},
+                "total_revenue": {"$sum": "$total"},
+                "total_paid": {"$sum": {"$cond": [{"$eq": ["$payment_status", "paid"]}, "$total", 0]}},
+            }},
+            {"$sort": {"_id": -1}}
+        ]
+        result = await db.orders.aggregate(pipeline).to_list(100)
+        report_data = [
+            {
+                "date": item["_id"],
+                "order_count": item["order_count"],
+                "total_revenue": round(item["total_revenue"], 2),
+                "total_paid": round(item["total_paid"], 2),
+                "total_unpaid": round(item["total_revenue"] - item["total_paid"], 2)
+            }
+            for item in result
+        ]
+        
+    elif data.report_type == "invoice":
+        invoices = await db.invoices.find(date_query, {"_id": 0}).sort("created_at", -1).to_list(500)
+        report_data = invoices
+        
+    elif data.report_type == "payments":
+        pipeline = [
+            {"$match": {"payment_status": {"$in": ["unpaid", "partial"]}}},
+            {"$group": {
+                "_id": "$customer_id",
+                "total_outstanding": {"$sum": {"$subtract": ["$total_amount", {"$ifNull": ["$paid_amount", 0]}]}},
+                "invoice_count": {"$sum": 1}
+            }},
+            {"$sort": {"total_outstanding": -1}}
+        ]
+        result = await db.invoices.aggregate(pipeline).to_list(100)
+        
+        # Enrich with customer names
+        report_data = []
+        for item in result:
+            customer = await db.users.find_one({"id": item["_id"]}, {"_id": 0, "name": 1, "email": 1})
+            report_data.append({
+                "customer_id": item["_id"],
+                "customer_name": customer.get("name", "N/A") if customer else "N/A",
+                "customer_email": customer.get("email", "N/A") if customer else "N/A",
+                "total_outstanding": round(item["total_outstanding"], 2),
+                "invoice_count": item["invoice_count"]
+            })
+            
+    elif data.report_type == "products":
+        # Top selling products
+        pipeline = [
+            {"$match": date_query},
+            {"$unwind": "$items"},
+            {"$group": {
+                "_id": "$items.product_id",
+                "product_name": {"$first": "$items.product_name"},
+                "sku": {"$first": "$items.sku"},
+                "quantity_sold": {"$sum": "$items.quantity"},
+                "revenue": {"$sum": "$items.total_price"}
+            }},
+            {"$sort": {"revenue": -1}},
+            {"$limit": 50}
+        ]
+        result = await db.orders.aggregate(pipeline).to_list(50)
+        report_data = [
+            {
+                "product_id": item["_id"],
+                "product_name": item["product_name"],
+                "sku": item["sku"],
+                "quantity_sold": item["quantity_sold"],
+                "revenue": round(item["revenue"], 2)
+            }
+            for item in result
+        ]
+        
+    elif data.report_type == "customers":
+        # Top customers
+        pipeline = [
+            {"$match": date_query},
+            {"$group": {
+                "_id": "$user_id",
+                "total_orders": {"$sum": 1},
+                "total_spent": {"$sum": "$total"}
+            }},
+            {"$sort": {"total_spent": -1}},
+            {"$limit": 50}
+        ]
+        result = await db.orders.aggregate(pipeline).to_list(50)
+        
+        report_data = []
+        for item in result:
+            if item["_id"]:
+                customer = await db.users.find_one({"id": item["_id"]}, {"_id": 0, "name": 1, "email": 1})
+                report_data.append({
+                    "customer_id": item["_id"],
+                    "customer_name": customer.get("name", "N/A") if customer else "N/A",
+                    "email": customer.get("email", "N/A") if customer else "N/A",
+                    "total_orders": item["total_orders"],
+                    "total_spent": round(item["total_spent"], 2)
+                })
+                
+    elif data.report_type == "stock":
+        # Low stock report
+        products = await db.products.find(
+            {"$expr": {"$lte": ["$stock", {"$ifNull": ["$reorder_level", 10]}]}},
+            {"_id": 0}
+        ).sort("stock", 1).to_list(100)
+        report_data = [
+            {
+                "product_id": p["id"],
+                "product_name": p["name"],
+                "sku": p["sku"],
+                "current_stock": p.get("stock", 0),
+                "reorder_level": p.get("reorder_level", 10),
+                "status": "Out of Stock" if p.get("stock", 0) <= 0 else "Low Stock"
+            }
+            for p in products
+        ]
+    else:
+        raise HTTPException(status_code=400, detail="Invalid report type")
+    
+    # Convert to CSV if requested
+    if data.format == "csv":
+        import csv
+        from io import StringIO
+        
+        if report_data:
+            output = StringIO()
+            writer = csv.DictWriter(output, fieldnames=report_data[0].keys())
+            writer.writeheader()
+            writer.writerows(report_data)
+            csv_content = output.getvalue()
+            
+            return {
+                "format": "csv",
+                "content": base64.b64encode(csv_content.encode()).decode(),
+                "filename": f"{data.report_type}_report_{now.strftime('%Y%m%d')}.csv"
+            }
+    
+    return {
+        "report_type": data.report_type,
+        "start_date": start_date,
+        "end_date": end_date,
+        "generated_at": now.isoformat(),
+        "data": report_data
+    }
+
+# ==================== ERP-LITE: SETTINGS ====================
+
+class ERPSettingsUpdate(BaseModel):
+    company_logo: Optional[str] = None
+    invoice_prefix: Optional[str] = None
+    invoice_starting_number: Optional[int] = None
+    currency: Optional[str] = None
+    vat_trn: Optional[str] = None
+    invoice_columns: Optional[List[Dict[str, Any]]] = None
+    invoice_footer_text: Optional[str] = None
+    invoice_terms: Optional[str] = None
+    show_bank_details: Optional[bool] = None
+    bank_details: Optional[Dict[str, str]] = None
+
+@api_router.put("/erp/settings")
+async def update_erp_settings(data: ERPSettingsUpdate, admin: dict = Depends(require_admin)):
+    """Update ERP-specific settings"""
+    update_data = {k: v for k, v in data.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No data to update")
+    
+    await db.settings.update_one({"id": "global"}, {"$set": update_data}, upsert=True)
+    return {"message": "ERP settings updated"}
+
+@api_router.get("/erp/settings")
+async def get_erp_settings(admin: dict = Depends(require_admin)):
+    """Get ERP-specific settings"""
+    settings = await get_settings()
+    
+    # Add default ERP settings if not present
+    erp_defaults = {
+        "invoice_prefix": "INV-",
+        "invoice_starting_number": 1,
+        "currency": "AED",
+        "vat_trn": "",
+        "invoice_columns": [
+            {"key": "item", "label": "Item Description", "visible": True},
+            {"key": "quantity", "label": "Qty", "visible": True},
+            {"key": "unit_price", "label": "Unit Price", "visible": True},
+            {"key": "total", "label": "Total", "visible": True}
+        ],
+        "invoice_footer_text": "Thank you for your business!",
+        "invoice_terms": "Payment due within 30 days.",
+        "show_bank_details": False,
+        "bank_details": None,
+        "company_logo": None
+    }
+    
+    return {**erp_defaults, **settings}
+
+# ==================== ERP-LITE: PRODUCT ENHANCEMENTS ====================
+
+class ProductERPUpdate(BaseModel):
+    cost_price: Optional[float] = None
+    reorder_level: Optional[int] = None
+    supplier_name: Optional[str] = None
+    supplier_code: Optional[str] = None
+
+@api_router.put("/erp/products/{product_id}")
+async def update_product_erp_fields(product_id: str, data: ProductERPUpdate, admin: dict = Depends(require_admin)):
+    """Update product ERP fields"""
+    update_data = {k: v for k, v in data.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No data to update")
+    
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    result = await db.products.update_one({"id": product_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    return {"message": "Product ERP fields updated"}
+
+@api_router.get("/erp/products/low-stock")
+async def get_low_stock_products(admin: dict = Depends(require_admin)):
+    """Get products with low stock"""
+    products = await db.products.find(
+        {"$expr": {"$lte": ["$stock", {"$ifNull": ["$reorder_level", 10]}]}},
+        {"_id": 0}
+    ).sort("stock", 1).to_list(100)
+    
+    return {
+        "products": products,
+        "total": len(products)
+    }
+
 # ==================== SEED DATA ====================
 
 @api_router.post("/seed")
