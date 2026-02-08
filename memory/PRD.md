@@ -11,12 +11,14 @@
 - **Frontend:** React.js with Tailwind CSS, shadcn/ui components
 - **Backend:** FastAPI (Python) with MongoDB
 - **Payment:** Stripe (Test Mode) with AED currency
-- **Email:** SendGrid (requires API key configuration)
+- **Email:** SendGrid for OTP verification emails (requires API key)
+- **OTP System:** Email verification with 6-digit OTP
 
 ### Key Files
-- `/app/backend/server.py` - Main API server
+- `/app/backend/server.py` - Main API server with OTP endpoints
 - `/app/frontend/src/App.js` - Main React application
-- `/app/frontend/src/pages/Admin.js` - Admin panel components
+- `/app/frontend/src/pages/Admin.js` - Admin panel components (includes AdminCustomers)
+- `/app/frontend/src/pages/VerifyAccountPage.js` - OTP verification page
 - `/app/frontend/src/context/AppContext.js` - Global state management
 
 ## User Personas
@@ -24,10 +26,12 @@
 ### 1. End Customer
 - Contractors, builders, DIY enthusiasts in UAE
 - Needs: Browse products, add to cart, checkout (card/COD), track orders
+- **Must verify email before placing orders**
 
 ### 2. Admin User
 - Store manager/owner
 - Needs: Product management, order management, settings control, invoice generation
+- **Can manually verify users and resend OTPs**
 
 ### 3. Guest User
 - Unregistered visitor
@@ -46,6 +50,20 @@
 - [x] Order confirmation & tracking
 - [x] Invoice PDF generation
 - [x] WhatsApp order support button
+
+### Email OTP Verification System (Feb 2026)
+- [x] User model with email_verified, email_otp, email_otp_expiry, email_otp_attempts fields
+- [x] 6-digit OTP generation on registration
+- [x] Verify Account page with OTP input boxes
+- [x] 5-minute OTP expiry
+- [x] 3 maximum attempts before 15-minute lock
+- [x] 30-second resend cooldown
+- [x] Checkout restriction for unverified users (modal)
+- [x] Account page shows verification status with badges
+- [x] Admin Customers page with Email Verified column
+- [x] Admin can manually verify users (Shield button)
+- [x] Admin can resend OTP (Refresh button)
+- [x] Firebase email configuration in Admin Settings (optional)
 
 ### Admin Panel Features
 - [x] Dashboard with stats
