@@ -119,8 +119,20 @@ const ProfileSection = ({ user, onUpdate }) => {
             <Label className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-muted-foreground" /> Email Address
             </Label>
-            <p className="text-navy font-medium">{user?.email}</p>
-            <p className="text-xs text-muted-foreground">Email cannot be changed</p>
+            <div className="flex items-center gap-2">
+              <p className="text-navy font-medium">{user?.email}</p>
+              {user?.email_verified ? (
+                <Badge className="bg-green-100 text-green-700 border-0">
+                  <CheckCircle className="h-3 w-3 mr-1" /> Verified
+                </Badge>
+              ) : (
+                <Link to="/verify-account">
+                  <Badge className="bg-orange-100 text-orange-700 border-0 cursor-pointer hover:bg-orange-200">
+                    <AlertCircle className="h-3 w-3 mr-1" /> Verify Now
+                  </Badge>
+                </Link>
+              )}
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -134,7 +146,18 @@ const ProfileSection = ({ user, onUpdate }) => {
                 placeholder="+971 50 123 4567"
               />
             ) : (
-              <p className="text-navy font-medium">{user?.phone || 'Not provided'}</p>
+              <div className="flex items-center gap-2">
+                <p className="text-navy font-medium">{user?.phone || 'Not provided'}</p>
+                {user?.phone && (
+                  user?.phone_verified ? (
+                    <Badge className="bg-green-100 text-green-700 border-0">
+                      <CheckCircle className="h-3 w-3 mr-1" /> Verified
+                    </Badge>
+                  ) : (
+                    <Badge variant="secondary" className="text-xs">Coming Soon</Badge>
+                  )
+                )}
+              </div>
             )}
           </div>
 
