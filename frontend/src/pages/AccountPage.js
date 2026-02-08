@@ -901,6 +901,17 @@ const AccountPage = () => {
                     Profile
                   </button>
                   <button
+                    onClick={() => setActiveTab('addresses')}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
+                      activeTab === 'addresses' 
+                        ? 'bg-gold/10 text-gold font-medium' 
+                        : 'text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <MapPin className="h-5 w-5" />
+                    Addresses
+                  </button>
+                  <button
                     onClick={() => setActiveTab('orders')}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
                       activeTab === 'orders' 
