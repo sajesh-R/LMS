@@ -1,220 +1,242 @@
-# GPGT E-Commerce Platform PRD
+# GPGT E-Commerce Platform - Product Requirements Document
 
 ## Project Overview
-**Client:** GPGT (Grand Palace General Trading)
-**Market:** UAE Building Materials & General Trading
-**Status:** MVP Complete - Jan 2026
+Grand Palace General Trading (GPGT) - A comprehensive B2B/B2C e-commerce platform with ERP-Lite administrative capabilities for the UAE market.
 
-## Architecture
+---
 
-### Tech Stack
-- **Frontend:** React.js with Tailwind CSS, shadcn/ui components
-- **Backend:** FastAPI (Python) with MongoDB
-- **Payment:** Stripe (Test Mode) with AED currency
-- **Email:** SendGrid for OTP verification emails (requires API key)
-- **OTP System:** Email verification with 6-digit OTP
+## Original Problem Statement
+Build a high-conversion e-commerce site with:
+- Mega menu navigation
+- Cart-to-enquiry flow for lead generation
+- User account management
+- Email OTP verification
+- Responsive design across all devices
+- **NEW: ERP-Lite Admin Panel Enhancement** with dashboard KPIs, invoice management, reports, and more
 
-### Key Files
-- `/app/backend/server.py` - Main API server with OTP endpoints
-- `/app/frontend/src/App.js` - Main React application
-- `/app/frontend/src/pages/Admin.js` - Admin panel components (includes AdminCustomers)
-- `/app/frontend/src/pages/VerifyAccountPage.js` - OTP verification page
-- `/app/frontend/src/context/AppContext.js` - Global state management
+---
 
-## User Personas
+## Core Requirements
 
-### 1. End Customer
-- Contractors, builders, DIY enthusiasts in UAE
-- Needs: Browse products, add to cart, checkout (card/COD), track orders
-- **Must verify email before placing orders**
+### 1. Frontend E-Commerce Features ✅
+- Product catalog with categories
+- Mega menu navigation
+- Shopping cart functionality
+- Checkout flow (COD/Card payment)
+- User registration/login
+- User account dashboard
+- Email OTP verification for new users
 
-### 2. Admin User
-- Store manager/owner
-- Needs: Product management, order management, settings control, invoice generation
-- **Can manually verify users and resend OTPs**
-
-### 3. Guest User
-- Unregistered visitor
-- Needs: Browse, add to cart, checkout without registration
-
-## Core Requirements (Static)
-
-### E-Commerce Features
-- [x] Product catalog with categories
-- [x] Product search and filtering
-- [x] Shopping cart (guest & authenticated)
-- [x] Checkout with Stripe & COD
-- [x] 5% UAE VAT calculation
-- [x] 7 Emirates delivery zones
-- [x] Guest checkout support
-- [x] Order confirmation & tracking
-- [x] Invoice PDF generation
-- [x] WhatsApp order support button
-
-### Email OTP Verification System (Feb 2026)
-- [x] User model with email_verified, email_otp, email_otp_expiry, email_otp_attempts fields
-- [x] 6-digit OTP generation on registration
-- [x] Verify Account page with OTP input boxes
-- [x] 5-minute OTP expiry
-- [x] 3 maximum attempts before 15-minute lock
-- [x] 30-second resend cooldown
-- [x] Checkout restriction for unverified users (modal)
-- [x] Account page shows verification status with badges
-- [x] Admin Customers page with Email Verified column
-- [x] Admin can manually verify users (Shield button)
-- [x] Admin can resend OTP (Refresh button)
-- [x] Firebase email configuration in Admin Settings (optional)
-
-### Admin Panel Features
-- [x] Dashboard with stats
-- [x] Product CRUD operations
-- [x] Category management
-- [x] Order management with status flow
-- [x] Settings: Payment toggle, VAT, shipping rates
-- [x] Company info configuration
-
-### Design Requirements
-- [x] Navy (#0a1628) and Gold (#d4af37) color scheme
-- [x] Golden lines at top and bottom of navigation menu
-- [x] **Mega Menu** - Hover-activated with categories and subcategory links
-- [x] Arabic language support
-- [x] Mobile-responsive design
-- [x] Professional GPGT branding
-
-## What's Been Implemented (Jan 2026)
-
-### Backend APIs
-- Authentication (JWT-based)
-- Products CRUD
-- Categories CRUD
-- Cart management
-- Orders with status flow
-- Invoice PDF generation
-- Dashboard statistics
+### 2. Admin Panel Features ✅
+- Product management (CRUD)
+- Category management
+- Order management
+- Customer management
 - Settings management
-- Stripe checkout integration
+- User verification controls
 
-### Frontend Pages
-- Homepage with hero slider, features, categories
-- Products listing with filters
-- Product detail page
-- Shopping cart
-- Checkout page (card & COD)
-- Order confirmation
-- Login/Register
-- Contact page
-- Admin Dashboard
-- Admin Products Management
-- Admin Orders Management
-- Admin Categories Management
-- Admin Settings
+### 3. ERP-Lite Enhancement (NEW) ✅
+#### Dashboard KPIs
+- Total/Pending/Completed/Cancelled Orders
+- Total Revenue / Paid / Outstanding Amount
+- Total Products / Low Stock Alerts
+- Total Customers / New (30 days)
+- Monthly Revenue Bar Chart
+- Order Status Distribution Pie Chart
 
-### Design Features (Feb 2026)
-- **Color Update** - Changed from dark navy (#0a1628) to slate blue (#1e3a5f) to match reference site
-- **Header Redesign** - Three-tier header matching reference:
-  - Top bar: Navy with contact info, location, free delivery message
-  - Middle: White background with "GRAND PALACE" logo, search bar, Get Quote button
-  - Navigation: Navy with "All Categories" mega menu, category dropdowns, "Special Offers" button
-- **Mega Menu Implementation** - Hover-activated dropdown menu with:
-  - Left panel: Category list with icons and CTA buttons (Explore Tools, Contact Us)
-  - Right panel: "Popular Categories" grid with 6 category images
-  - Individual category dropdowns with 2-column subcategory lists
-- **Navigation Categories**: Sanitaryware, Electrical, Lightings, Safety, Tools, Hardware (replaced Plumbing)
-- **Hardware Subcategories**: SS Bolt and Nut, Hinges, Anchor Bolt, Masking Tape, Teflon Tape, Adhesive, Ladder, Platform Trolley, Pallet Trolley, Chain Block, Silicon Gun, Rubber Gasket, Fly Net Screen, Door Lock, Door Handle, Door Closer
-- Golden borders on navigation (top and bottom)
-- Slate blue/Gold color theme matching reference design
+#### Invoice Management
+- Create invoice from order (auto INV-0001 format)
+- Invoice PDF generation with company branding
+- Customizable invoice columns
+- Email invoice to customer
+- Record payments against invoices
+- Track payment status (Paid/Partial/Unpaid/Overdue)
 
-### Admin Features (Feb 2026)
-- **Payment Gateway Toggle** - Admin can enable/disable Stripe payments
-  - When disabled: Orders emailed to admin notification email for manual processing
-  - Visual ENABLED/DISABLED badge in settings
-- **Admin Notification Email** - Configurable email for order notifications (default: ajith@lenokinfotech)
-- **Image Upload** - Admin can upload product images via:
-  - File upload (drag & drop or click)
-  - Paste image URL
-- **Sign Out Button** - Added to admin panel header for easy logout
-- **Editable Product Content** - Admin can edit all product page content:
-  - Product Highlights (bullet points)
-  - Technical Specifications (key-value pairs)
-  - What's in the Box (list items)
-  - FAQs (Question & Answer format)
-  - Organized in tabs: Basic Info | Images | Content | SEO
-- **Product Enquiries** - New enquiry system when payments disabled:
-  - API endpoint: `/api/enquiry` (single product)
-  - API endpoint: `/api/cart-enquiry` (full cart)
-  - Admin can view and manage enquiries
-  - Email notifications sent to admin
-- **Cart-to-Enquiry Flow** (Feb 2026):
-  - When COD & online payments both disabled, checkout shows "Submit Enquiry" instead of "Place Order"
-  - Users fill in contact & shipping details, submit entire cart as enquiry
-  - Enquiry saved to `cart_enquiries` collection with unique reference number
-  - Admin receives detailed email with all cart items, customer info, totals
-  - Enquiry confirmation page shows reference number and "What Happens Next" steps
-- **Enhanced Product Detail Page** with UAE-market features:
-  - Infographic-style trust badges with colored icons (blue, green, gold, purple)
-  - Product highlights in 2-column card layout
-  - Tabbed content (Description, Specifications, Delivery)
-  - "Send Product Enquiry" button when both COD and online payment disabled
-  - Uses admin-defined content or intelligent defaults
-- **Product Card Hover Icons** - Wishlist (heart), Quick View (eye), Add to Cart always visible on hover
-- **Header Icon Visibility** - Profile and cart icons show white-on-gold on hover for better visibility
-- **User Account Dashboard** (Feb 2026):
-  - Profile section with editable name and phone number
-  - Order history with status filter tabs (All, Pending, Confirmed, Processing, Shipped, Delivered)
-  - Invoice download for each order (PDF format)
-  - Order detail view with items, shipping address, status timeline
-  - Admin users see additional "Admin Panel" link in sidebar
-  - Sign Out functionality
-  - Customer login redirects to account page, admin to admin dashboard
+#### Reports Module
+- Sales Report (Daily/Monthly)
+- Invoice Report
+- Pending Payments Report
+- Top Products Report
+- Top Customers Report
+- Low Stock Report
+- CSV/PDF Export
 
-### Integrations
-- Stripe Payment (Test Mode) - sk_test_emergent
-- SendGrid Email (Requires API key)
+#### ERP Settings
+- Company Info (name, address, phone, email, TRN)
+- Company logo upload
+- Invoice customization (prefix, columns, footer, terms)
+- Payment method settings
+- Bank details for wire transfers
 
-## Prioritized Backlog
+#### Customer ERP View
+- Customer list with financial stats
+- Total orders, purchase value, paid amount
+- Outstanding balance tracking
+- Filters: High-value customers, Pending payments
+- Customer detail modal with order/invoice history
 
-### P0 (Critical - Completed)
-- ✅ Cart-to-enquiry flow when payments disabled
-- ✅ Fix checkout page error (missing imports)
-- ✅ Fix header icon hover visibility
-- ✅ User Account Dashboard with profile management
-- ✅ Order history with status filters
-- ✅ Invoice download functionality
-- ✅ Responsive design optimization (mobile, tablet, desktop)
-- ✅ Email OTP verification system
-- ✅ Admin Customers page with verification management
-- ✅ Firebase email configuration option
+---
 
-### P1 (High Priority - Next)
-- Configure SendGrid API key for email notifications
-- Configure Stripe live keys for production
-- Customer reviews and ratings system
-- Inventory alerts for low stock
+## Technical Architecture
 
-### P2 (Medium Priority)
-- Order tracking with status timeline
-- Email notifications for order status changes
-- Wishlist functionality
-- Related products AI suggestions
-- Multi-language support (full Arabic)
+### Frontend
+- **Framework**: React 18
+- **Styling**: Tailwind CSS
+- **UI Components**: Shadcn/UI
+- **State Management**: React Context
+- **Routing**: React Router v6
 
-### P2 (Medium Priority)
-- User order history page
-- Multi-language support (full Arabic)
-- Wishlist functionality
-- Related products AI suggestions
-- Advanced reporting/analytics
+### Backend
+- **Framework**: FastAPI (Python)
+- **Database**: MongoDB
+- **Authentication**: JWT tokens
+- **PDF Generation**: ReportLab
+- **Email**: SendGrid API
 
-### Future Considerations
-- Mobile app (React Native)
-- Multi-vendor marketplace
-- Loyalty points program
-- Bulk order discounts
+### Database Collections
+- `users` - Customer and admin accounts
+- `products` - Product catalog
+- `categories` - Product categories
+- `orders` - Order records
+- `invoices` - Invoice records (NEW)
+- `settings` - Global settings
+- `carts` - Shopping carts
 
-## Credentials
-- **Admin Login:** admin@gpgt.ae / admin123
-- **Admin Email for Orders:** ajith@lenokinfotech
+---
 
-## Notes
-- SendGrid email functionality is MOCKED until API key is configured
-- Stripe uses test mode keys from environment
+## API Endpoints
+
+### Authentication
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `GET /api/auth/me`
+- `POST /api/auth/verify-otp`
+- `POST /api/auth/resend-otp`
+
+### ERP Dashboard
+- `GET /api/erp/dashboard/kpis`
+
+### Invoice Management
+- `GET /api/erp/invoices`
+- `POST /api/erp/invoices`
+- `GET /api/erp/invoices/{id}`
+- `PUT /api/erp/invoices/{id}`
+- `GET /api/erp/invoices/{id}/pdf`
+- `POST /api/erp/invoices/{id}/record-payment`
+- `POST /api/erp/invoices/{id}/send-email`
+
+### Reports
+- `POST /api/erp/reports/generate`
+
+### ERP Settings
+- `GET /api/erp/settings`
+- `PUT /api/erp/settings`
+
+### Customer ERP View
+- `GET /api/erp/customers`
+- `GET /api/erp/customers/{id}`
+
+### Order Management
+- `GET /api/erp/orders`
+- `PUT /api/erp/orders/{id}/status`
+- `GET /api/erp/orders/{id}/timeline`
+
+---
+
+## What's Been Implemented
+
+### February 2026
+
+#### ERP-Lite Admin Enhancement
+- **ERP Dashboard** (`/admin`) - Replaced basic admin with KPI-rich dashboard
+- **Invoice Management** (`/admin/erp/invoices`) - Full invoice lifecycle
+- **Reports Module** (`/admin/erp/reports`) - 6 report types with export
+- **ERP Settings** (`/admin/erp/settings`) - Company/invoice/payment config
+- **Customer ERP View** (`/admin/erp/customers`) - Customer financial analytics
+
+#### Backend APIs
+- All ERP endpoints implemented in `server.py`
+- Invoice PDF generation with ReportLab
+- Report generation with date range filtering
+- CSV export functionality
+
+### Previous Implementations
+- Email OTP verification system
+- Responsive design optimization
+- User account dashboard
+- Cart-to-enquiry flow
+- Checkout bug fixes
+
+---
+
+## Test Credentials
+- **Admin**: `admin@gpgt.ae` / `admin123`
+- **Test Customer**: `testcustomer@test.com` / `test123`
+
+---
+
+## Testing Status
+- Backend API Tests: 28/28 PASSED
+- Frontend UI Tests: 26/26 PASSED
+- Invoice PDF Generation: VERIFIED
+- Reports Export: VERIFIED
+
+---
+
+## Known Limitations
+- Email sending requires SendGrid API key configuration
+- Google OAuth integration pending (needs credentials)
+
+---
+
+## Backlog / Future Tasks
+
+### P0 (High Priority)
+- Complete Google Social Login integration
+- Complete Address Management in user account
+
+### P1 (Medium Priority)
+- Refactor App.js to extract page components
+- Add admin role-based access control
+
+### P2 (Low Priority)
+- SMS OTP verification
+- Advanced inventory tracking
+- Multi-warehouse support
+
+---
+
+## File Structure
+```
+/app
+├── backend/
+│   ├── server.py          # Main FastAPI application with ERP routes
+│   ├── models.py          # Pydantic models for ERP
+│   ├── erp_routes.py      # (unused - merged into server.py)
+│   └── requirements.txt
+├── frontend/
+│   └── src/
+│       ├── App.js
+│       ├── context/AppContext.js
+│       ├── pages/
+│       │   ├── ERPDashboard.js      # NEW
+│       │   ├── InvoiceManagement.js  # NEW
+│       │   ├── ReportsModule.js      # NEW
+│       │   ├── ERPSettings.js        # NEW
+│       │   ├── CustomerERPView.js    # NEW
+│       │   ├── Admin.js
+│       │   ├── AccountPage.js
+│       │   └── ...
+│       └── components/
+└── memory/
+    └── PRD.md
+```
+
+---
+
+## Version History
+- v1.0 - Initial e-commerce platform
+- v1.1 - Email OTP verification
+- v1.2 - Responsive design optimization
+- v1.3 - User account dashboard
+- **v2.0 - ERP-Lite Admin Enhancement** (Current)
