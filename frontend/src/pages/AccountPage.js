@@ -180,6 +180,265 @@ const ProfileSection = ({ user, onUpdate }) => {
   );
 };
 
+// Address Section Component
+const AddressSection = ({ user, onUpdate }) => {
+  const { getAuthHeaders, settings } = useApp();
+  const [addresses, setAddresses] = useState(user?.addresses || []);
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    label: 'Home',
+    full_name: user?.name || '',
+    phone: user?.phone || '',
+    address_line1: '',
+    address_line2: '',
+    city: 'Dubai',
+    emirate: 'Dubai',
+    is_default: false
+  });
+
+  const emirates = settings?.delivery_emirates || ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
+
+  useEffect(() => {
+    setAddresses(user?.addresses || []);
+  }, [user]);
+
+  const resetForm = () => {
+    setFormData({
+      label: 'Home',
+      full_name: user?.name || '',
+      phone: user?.phone || '',
+      address_line1: '',
+      address_line2: '',
+      city: 'Dubai',
+      emirate: 'Dubai',
+      is_default: addresses.length === 0
+    });
+    setEditingAddress(null);
+  };
+
+  const handleEdit = (address, index) => {
+    setFormData({ ...address });
+    setEditingAddress(index);
+    setShowAddDialog(true);
+  };
+
+  const handleDelete = async (index) => {
+    if (!confirm('Are you sure you want to delete this address?')) return;
+    
+    setLoading(true);
+    try {
+      const newAddresses = addresses.filter((_, i) => i !== index);
+      await axios.put(`${API}/users/addresses`, { addresses: newAddresses }, { headers: getAuthHeaders() });
+      setAddresses(newAddresses);
+      toast.success('Address deleted');
+      if (onUpdate) onUpdate();
+    } catch (e) {
+      toast.error('Failed to delete address');
+    }
+    setLoading(false);
+  };
+
+  const handleSetDefault = async (index) => {
+    setLoading(true);
+    try {
+      const newAddresses = addresses.map((addr, i) => ({
+        ...addr,
+        is_default: i === index
+      }));
+      await axios.put(`${API}/users/addresses`, { addresses: newAddresses }, { headers: getAuthHeaders() });
+      setAddresses(newAddresses);
+      toast.success('Default address updated');
+      if (onUpdate) onUpdate();
+    } catch (e) {
+      toast.error('Failed to update default address');
+    }
+    setLoading(false);
+  };
+
+  const handleSave = async () => {
+    if (!formData.address_line1 || !formData.city || !formData.emirate || !formData.full_name || !formData.phone) {
+      toast.error('Please fill all required fields');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      let newAddresses;
+      if (editingAddress !== null) {
+        // Update existing address
+        newAddresses = addresses.map((addr, i) => i === editingAddress ? formData : addr);
+      } else {
+        // Add new address
+        const newAddress = { ...formData, id: Date.now().toString() };
+        if (newAddress.is_default) {
+          newAddresses = addresses.map(a => ({ ...a, is_default: false }));
+          newAddresses.push(newAddress);
+        } else {
+          newAddresses = [...addresses, newAddress];
+        }
+      }
+
+      await axios.put(`${API}/users/addresses`, { addresses: newAddresses }, { headers: getAuthHeaders() });
+      setAddresses(newAddresses);
+      toast.success(editingAddress !== null ? 'Address updated' : 'Address added');
+      setShowAddDialog(false);
+      resetForm();
+      if (onUpdate) onUpdate();
+    } catch (e) {
+      toast.error('Failed to save address');
+    }
+    setLoading(false);
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle className="text-xl">Saved Addresses</CardTitle>
+          <CardDescription>Manage your delivery addresses</CardDescription>
+        </div>
+        <Dialog open={showAddDialog} onOpenChange={(open) => { setShowAddDialog(open); if (!open) resetForm(); }}>
+          <DialogTrigger asChild>
+            <Button className="bg-gold hover:bg-gold-dark text-navy-dark">
+              <Plus className="h-4 w-4 mr-2" /> Add Address
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{editingAddress !== null ? 'Edit Address' : 'Add New Address'}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 pt-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Address Label</Label>
+                  <Select value={formData.label} onValueChange={(v) => setFormData({ ...formData, label: v })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Home"><div className="flex items-center gap-2"><Home className="h-4 w-4" /> Home</div></SelectItem>
+                      <SelectItem value="Office"><div className="flex items-center gap-2"><Building className="h-4 w-4" /> Office</div></SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Full Name *</Label>
+                  <Input value={formData.full_name} onChange={(e) => setFormData({ ...formData, full_name: e.target.value })} placeholder="John Doe" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Phone Number *</Label>
+                <Input value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="+971 50 123 4567" />
+              </div>
+              <div className="space-y-2">
+                <Label>Address Line 1 *</Label>
+                <Input value={formData.address_line1} onChange={(e) => setFormData({ ...formData, address_line1: e.target.value })} placeholder="Building name, street address" />
+              </div>
+              <div className="space-y-2">
+                <Label>Address Line 2 (Optional)</Label>
+                <Input value={formData.address_line2 || ''} onChange={(e) => setFormData({ ...formData, address_line2: e.target.value })} placeholder="Apartment, suite, floor, etc." />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>City *</Label>
+                  <Input value={formData.city} onChange={(e) => setFormData({ ...formData, city: e.target.value })} placeholder="Dubai" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Emirate *</Label>
+                  <Select value={formData.emirate} onValueChange={(v) => setFormData({ ...formData, emirate: v })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {emirates.map((e) => (
+                        <SelectItem key={e} value={e}>{e}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input 
+                  type="checkbox" 
+                  id="is_default" 
+                  checked={formData.is_default} 
+                  onChange={(e) => setFormData({ ...formData, is_default: e.target.checked })}
+                  className="rounded border-gray-300"
+                />
+                <Label htmlFor="is_default" className="cursor-pointer">Set as default address</Label>
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button variant="outline" onClick={() => { setShowAddDialog(false); resetForm(); }}>Cancel</Button>
+                <Button onClick={handleSave} disabled={loading} className="bg-gold hover:bg-gold-dark text-navy-dark">
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Save className="h-4 w-4 mr-2" /> Save Address</>}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </CardHeader>
+      <CardContent>
+        {addresses.length === 0 ? (
+          <div className="text-center py-8">
+            <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <p className="text-muted-foreground mb-4">No saved addresses yet</p>
+            <Button variant="outline" onClick={() => setShowAddDialog(true)}>
+              <Plus className="h-4 w-4 mr-2" /> Add Your First Address
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {addresses.map((address, index) => (
+              <div key={index} className={`p-4 rounded-lg border-2 ${address.is_default ? 'border-gold bg-gold/5' : 'border-gray-200'}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className={`p-2 rounded-full ${address.is_default ? 'bg-gold/20' : 'bg-gray-100'}`}>
+                      {address.label === 'Home' ? <Home className="h-5 w-5 text-gold" /> : 
+                       address.label === 'Office' ? <Building className="h-5 w-5 text-blue-500" /> :
+                       <MapPin className="h-5 w-5 text-gray-500" />}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-semibold text-navy">{address.label}</h4>
+                        {address.is_default && (
+                          <Badge className="bg-gold/20 text-gold border-0 text-xs">Default</Badge>
+                        )}
+                      </div>
+                      <p className="font-medium">{address.full_name}</p>
+                      <p className="text-sm text-muted-foreground">{address.address_line1}</p>
+                      {address.address_line2 && <p className="text-sm text-muted-foreground">{address.address_line2}</p>}
+                      <p className="text-sm text-muted-foreground">{address.city}, {address.emirate}</p>
+                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                        <Phone className="h-3 w-3" /> {address.phone}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-1">
+                    {!address.is_default && (
+                      <Button size="sm" variant="ghost" onClick={() => handleSetDefault(index)} title="Set as default">
+                        <CheckCircle className="h-4 w-4" />
+                      </Button>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => handleEdit(address, index)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button size="sm" variant="ghost" className="text-red-500 hover:text-red-700" onClick={() => handleDelete(index)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
 // Order Card Component
 const OrderCard = ({ order, onDownloadInvoice }) => {
   const status = statusConfig[order.status] || statusConfig.pending;
