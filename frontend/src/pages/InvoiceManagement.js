@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
+import AdminLayout from '@/components/AdminLayout';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
   Receipt, Plus, Download, Send, Eye, Edit, Search, Filter,
-  ChevronLeft, Loader2, CheckCircle, XCircle, Clock, AlertTriangle,
+  Loader2, CheckCircle, XCircle, Clock, AlertTriangle,
   Calendar, DollarSign, User, FileText, CreditCard
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
