@@ -18,6 +18,7 @@ import base64
 from io import BytesIO
 import random
 import string
+import httpx
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -26,7 +27,6 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, 
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT, TA_LEFT
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail
-from emergentintegrations.auth import EmergentAuth
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
