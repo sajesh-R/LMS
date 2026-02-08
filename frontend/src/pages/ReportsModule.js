@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
+import AdminLayout from '@/components/AdminLayout';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
-  ClipboardList, Download, Calendar, ChevronLeft, Loader2, TrendingUp,
+  ClipboardList, Download, Loader2, TrendingUp,
   Users, Package, DollarSign, AlertTriangle, FileText, BarChart3
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
