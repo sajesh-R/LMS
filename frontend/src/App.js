@@ -590,11 +590,25 @@ const RegisterPage = () => {
   const [formData, setFormData] = useState({ name: '', email: '', password: '', phone: '' });
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { if (user) navigate('/'); }, [user, navigate]);
+  useEffect(() => { 
+    // If user is logged in but not verified, go to verification
+    if (user && !user.email_verified) {
+      navigate('/verify-account');
+    } else if (user) {
+      navigate('/account');
+    }
+  }, [user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault(); setLoading(true);
-    try { await register(formData); toast.success('Account created!'); navigate('/'); } catch (e) { toast.error(e.response?.data?.detail || 'Registration failed'); }
+    try { 
+      const response = await register(formData); 
+      toast.success('Account created! Please verify your email.');
+      // Redirect to verification page
+      navigate('/verify-account');
+    } catch (e) { 
+      toast.error(e.response?.data?.detail || 'Registration failed'); 
+    }
     setLoading(false);
   };
 
@@ -610,6 +624,7 @@ const RegisterPage = () => {
             <div className="space-y-2"><Label>Password</Label><Input type="password" required value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} data-testid="register-password" /></div>
             <Button type="submit" className="w-full bg-gold hover:bg-gold-dark text-navy-dark" disabled={loading} data-testid="register-submit">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Register'}</Button>
           </form>
+          <p className="text-xs text-center text-muted-foreground mt-3">By registering, you'll receive a verification code via email.</p>
           <div className="mt-4 text-center text-sm"><span className="text-muted-foreground">Already have an account? </span><Link to="/login" className="text-gold hover:underline">Login</Link></div>
         </CardContent>
       </Card>
