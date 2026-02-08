@@ -104,11 +104,8 @@ function AdminLayout(props) {
       {/* Mobile Sidebar */}
       <aside className={cn('lg:hidden fixed left-0 top-0 bottom-0 w-64 bg-navy z-50 transform transition-transform shadow-xl', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
         <div className="flex flex-col h-full">
-          <div className="flex items-center justify-between px-4 py-5 border-b border-navy-light/20">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gold rounded-lg flex items-center justify-center"><Building className="h-6 w-6 text-navy-dark" /></div>
-              <div><h1 className="font-bold text-white">GPGT</h1><p className="text-xs text-gray-400">Admin</p></div>
-            </div>
+          <div className="flex items-center justify-between px-4 py-4 border-b border-navy-light/20">
+            <img src="/logo.png" alt="Grand Palace" className="h-10 w-auto object-contain" />
             <button onClick={closeMobile} className="text-gray-400 hover:text-white"><X className="h-6 w-6" /></button>
           </div>
           <nav className="flex-1 overflow-y-auto py-4 px-3">{menuItems.map(renderSection)}</nav>
