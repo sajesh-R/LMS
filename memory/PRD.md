@@ -3,6 +3,8 @@
 ## Project Overview
 Grand Palace General Trading (GPGT) - A comprehensive B2B/B2C e-commerce platform with ERP-Lite administrative capabilities for the UAE market.
 
+**Latest Update (Feb 2026)**: Complete Admin Panel redesign with elegant vertical sidebar navigation and ERP-Lite dashboard.
+
 ---
 
 ## Original Problem Statement
