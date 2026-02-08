@@ -618,6 +618,94 @@ async def login(credentials: UserLogin):
     safe_user = {k: v for k, v in user.items() if k not in ["password", "_id", "email_otp", "phone_otp"]}
     return {"token": token, "user": safe_user}
 
+# ==================== GOOGLE OAUTH ROUTES ====================
+
+@api_router.get("/auth/google/login")
+async def google_login(request: Request):
+    """Initiate Google OAuth login"""
+    # Get the base URL from the request
+    base_url = str(request.base_url).rstrip('/')
+    redirect_uri = f"{base_url}/api/auth/google/callback"
+    
+    # Get Google OAuth URL from EmergentAuth
+    auth_url = emergent_auth.get_google_auth_url(redirect_uri=redirect_uri)
+    return {"auth_url": auth_url}
+
+@api_router.get("/auth/google/callback")
+async def google_callback(request: Request, code: str = None, error: str = None):
+    """Handle Google OAuth callback"""
+    if error:
+        logger.error(f"Google OAuth error: {error}")
+        return RedirectResponse(url=f"{FRONTEND_URL}/login?error=google_auth_failed")
+    
+    if not code:
+        return RedirectResponse(url=f"{FRONTEND_URL}/login?error=no_code")
+    
+    try:
+        # Get the base URL from the request
+        base_url = str(request.base_url).rstrip('/')
+        redirect_uri = f"{base_url}/api/auth/google/callback"
+        
+        # Exchange code for user info
+        google_user = emergent_auth.verify_google_token(code=code, redirect_uri=redirect_uri)
+        
+        if not google_user or not google_user.get("email"):
+            logger.error("Failed to get user info from Google")
+            return RedirectResponse(url=f"{FRONTEND_URL}/login?error=google_user_fetch_failed")
+        
+        email = google_user["email"]
+        name = google_user.get("name", email.split("@")[0])
+        picture = google_user.get("picture", "")
+        google_id = google_user.get("sub", "")
+        
+        # Check if user exists
+        existing_user = await db.users.find_one({"email": email})
+        
+        if existing_user:
+            # Update Google info if needed
+            if not existing_user.get("google_id"):
+                await db.users.update_one(
+                    {"id": existing_user["id"]},
+                    {"$set": {
+                        "google_id": google_id,
+                        "profile_picture": picture,
+                        "email_verified": True,  # Google emails are pre-verified
+                        "auth_provider": "google"
+                    }}
+                )
+            
+            token = create_token(existing_user["id"], existing_user.get("role", "customer"))
+            # Redirect to frontend with token
+            return RedirectResponse(url=f"{FRONTEND_URL}/auth/callback?token={token}")
+        
+        # Create new user
+        user_id = str(uuid.uuid4())
+        user_doc = {
+            "id": user_id,
+            "email": email,
+            "password": None,  # No password for Google users
+            "name": name,
+            "phone": "",
+            "role": "customer",
+            "addresses": [],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "email_verified": True,  # Google emails are verified
+            "phone_verified": False,
+            "google_id": google_id,
+            "profile_picture": picture,
+            "auth_provider": "google",
+            "is_active": True
+        }
+        await db.users.insert_one(user_doc)
+        
+        token = create_token(user_id)
+        # Redirect to frontend with token
+        return RedirectResponse(url=f"{FRONTEND_URL}/auth/callback?token={token}")
+        
+    except Exception as e:
+        logger.error(f"Google OAuth callback error: {e}")
+        return RedirectResponse(url=f"{FRONTEND_URL}/login?error=google_auth_failed")
+
 @api_router.get("/auth/me")
 async def get_me(user: dict = Depends(require_auth)):
     # Remove sensitive OTP data
