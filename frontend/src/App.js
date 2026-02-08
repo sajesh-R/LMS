@@ -327,6 +327,10 @@ const CheckoutPage = () => {
   const { cart, user, settings, API, getAuthHeaders, sessionId } = useApp();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
+  
+  // Check if user email is verified (required for checkout)
+  const emailVerified = user?.email_verified || user?.role === 'admin';
   
   // Check if both payment methods are disabled - enquiry mode
   const paymentDisabled = !settings.payment_enabled && !settings.cod_enabled;
@@ -335,7 +339,15 @@ const CheckoutPage = () => {
   const emirates = settings.delivery_emirates || ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); setLoading(true);
+    e.preventDefault();
+    
+    // Check email verification before proceeding
+    if (!emailVerified) {
+      setShowVerificationModal(true);
+      return;
+    }
+    
+    setLoading(true);
     try {
       if (paymentDisabled) {
         // Submit as enquiry - send cart details to admin
