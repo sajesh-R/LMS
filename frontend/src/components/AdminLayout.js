@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Package, ShoppingCart, FolderTree, Settings, Receipt, ClipboardList, UserCog, ChevronLeft, ChevronRight, LogOut, Menu, X, Building, Bell, Search, Box } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, FolderTree, Settings, Receipt, ClipboardList, UserCog, ChevronLeft, ChevronRight, LogOut, Menu, X, Bell, Search, Box } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
