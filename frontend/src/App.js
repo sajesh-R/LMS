@@ -583,22 +583,30 @@ const EnquiryConfirmationPage = () => {
 
 // Login Page
 const LoginPage = () => {
-  const { login, user } = useApp();
+  const { login, user, API } = useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => { 
+    // Check for error from Google OAuth
+    const error = searchParams.get('error');
+    if (error) {
+      toast.error('Google login failed. Please try again.');
+    }
+    
     if (user) {
       // Check if email is verified
-      if (!user.email_verified && user.role !== 'admin') {
+      if (!user.email_verified && user.role !== 'admin' && user.auth_provider !== 'google') {
         navigate('/verify-account');
       } else {
         navigate(user.role === 'admin' ? '/admin' : '/account');
       }
     }
-  }, [user, navigate]);
+  }, [user, navigate, searchParams]);
 
   const handleSubmit = async (e) => {
     e.preventDefault(); setLoading(true);
@@ -606,7 +614,7 @@ const LoginPage = () => {
       const res = await login(email, password); 
       toast.success('Welcome back!'); 
       // Check if user needs to verify email
-      if (!res.user.email_verified && res.user.role !== 'admin') {
+      if (!res.user.email_verified && res.user.role !== 'admin' && res.user.auth_provider !== 'google') {
         navigate('/verify-account');
       } else {
         navigate(res.user.role === 'admin' ? '/admin' : '/account');
