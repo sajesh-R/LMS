@@ -49,6 +49,12 @@ SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY', '')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'noreply@gpgt.ae')
 ADMIN_EMAIL = 'ajith@lenokinfotech'
 
+# Frontend URL for redirects
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://shop2enquiry.preview.emergentagent.com')
+
+# Initialize Emergent Auth for Google OAuth
+emergent_auth = EmergentAuth()
+
 app = FastAPI(title="GPGT E-Commerce API")
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer(auto_error=False)
