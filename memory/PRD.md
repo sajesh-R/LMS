@@ -149,6 +149,15 @@ Build a high-conversion e-commerce site with:
 
 ### February 2026
 
+#### Admin Panel UI Redesign (Latest)
+- **Vertical Sidebar Navigation** - Elegant collapsible sidebar with sections
+  - Shop Management: Orders, Products, Categories
+  - ERP / Finance: Invoices, Reports, Customers
+  - Settings: General, ERP Settings
+- **Responsive design** for desktop and mobile
+- **User profile** with logout in sidebar footer
+- **Clean header** with search and notifications
+
 #### ERP-Lite Admin Enhancement
 - **ERP Dashboard** (`/admin`) - Replaced basic admin with KPI-rich dashboard
 - **Invoice Management** (`/admin/erp/invoices`) - Full invoice lifecycle
