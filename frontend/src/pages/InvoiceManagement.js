@@ -163,26 +163,19 @@ const InvoiceManagement = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-gold" />
-      </div>
+      <AdminLayout title="Invoice Management">
+        <div className="flex items-center justify-center h-96">
+          <Loader2 className="h-8 w-8 animate-spin text-gold" />
+        </div>
+      </AdminLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-4">
-            <Link to="/admin" className="text-muted-foreground hover:text-gold">
-              <ChevronLeft className="h-5 w-5" />
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-navy">Invoice Management</h1>
-              <p className="text-muted-foreground">Create, manage, and track invoices</p>
-            </div>
-          </div>
+    <AdminLayout title="Invoice Management" subtitle="Create, manage, and track invoices">
+      <div className="space-y-6">
+        {/* Header with Create Button */}
+        <div className="flex justify-end">
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogTrigger asChild>
               <Button className="bg-gold hover:bg-gold-dark text-navy-dark">
