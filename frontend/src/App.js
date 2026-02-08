@@ -903,12 +903,16 @@ function App() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/order/:id" element={<OrderDetailPage />} />
-            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin" element={<ERPDashboard />} />
             <Route path="/admin/products" element={<AdminProducts />} />
             <Route path="/admin/orders" element={<AdminOrders />} />
             <Route path="/admin/categories" element={<AdminCategories />} />
             <Route path="/admin/customers" element={<AdminCustomers />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
+            <Route path="/admin/erp/invoices" element={<InvoiceManagement />} />
+            <Route path="/admin/erp/reports" element={<ReportsModule />} />
+            <Route path="/admin/erp/settings" element={<ERPSettings />} />
+            <Route path="/admin/erp/customers" element={<CustomerERPView />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
           <Footer />
