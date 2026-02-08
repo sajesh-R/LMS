@@ -304,32 +304,36 @@ OTP_RESEND_COOLDOWN_SECONDS = 30
 OTP_LOCK_MINUTES = 15
 
 async def get_settings():
+    default_settings = {
+        "id": "global",
+        "payment_enabled": True,
+        "cod_enabled": True,
+        "vat_percentage": 5.0,
+        "flat_shipping_rate": 25.0,
+        "free_shipping_threshold": 500.0,
+        "company_name": "Grand Palace General Trading",
+        "company_address": "Dubai, UAE",
+        "company_phone": "+971 4 456 7890",
+        "company_email": "info@gpgt.ae",
+        "company_trn": "TRN123456789",
+        "whatsapp_number": "+971 4 456 7890",
+        "delivery_emirates": ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"],
+        "admin_notification_email": "ajith@lenokinfotech",
+        # Firebase settings
+        "firebase_enabled": False,
+        "firebase_api_key": "",
+        "firebase_project_id": "",
+        "firebase_auth_domain": ""
+    }
+    
     settings = await db.settings.find_one({"id": "global"}, {"_id": 0})
     if not settings:
-        default_settings = {
-            "id": "global",
-            "payment_enabled": True,
-            "cod_enabled": True,
-            "vat_percentage": 5.0,
-            "flat_shipping_rate": 25.0,
-            "free_shipping_threshold": 500.0,
-            "company_name": "Grand Palace General Trading",
-            "company_address": "Dubai, UAE",
-            "company_phone": "+971 4 456 7890",
-            "company_email": "info@gpgt.ae",
-            "company_trn": "TRN123456789",
-            "whatsapp_number": "+971 4 456 7890",
-            "delivery_emirates": ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"],
-            "admin_notification_email": "ajith@lenokinfotech",
-            # Firebase settings
-            "firebase_enabled": False,
-            "firebase_api_key": "",
-            "firebase_project_id": "",
-            "firebase_auth_domain": ""
-        }
         await db.settings.insert_one(default_settings)
         return default_settings
-    return settings
+    
+    # Merge default settings with existing settings (add missing fields)
+    merged_settings = {**default_settings, **settings}
+    return merged_settings
 
 def generate_order_number():
     return f"GPGT-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:8].upper()}"
