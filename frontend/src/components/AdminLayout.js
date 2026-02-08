@@ -226,11 +226,11 @@ function AdminLayout({ children, title, subtitle }) {
           <div className="border-t border-navy-light/20 p-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-gold/20 rounded-full flex items-center justify-center">
-                <span className="text-gold font-semibold">{user?.name?.charAt(0) || 'A'}</span>
+                <span className="text-gold font-semibold">{user && user.name ? user.name.charAt(0) : 'A'}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-white truncate">{user?.name || 'Admin'}</p>
-                <p className="text-xs text-gray-400 truncate">{user?.email}</p>
+                <p className="text-sm font-medium text-white truncate">{user && user.name ? user.name : 'Admin'}</p>
+                <p className="text-xs text-gray-400 truncate">{user ? user.email : ''}</p>
               </div>
               <Button
                 variant="ghost"
