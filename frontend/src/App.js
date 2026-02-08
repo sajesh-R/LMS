@@ -445,6 +445,25 @@ const CheckoutPage = () => {
           </div>
         </form>
       </div>
+      
+      {/* Email Verification Required Modal */}
+      {showVerificationModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="max-w-md w-full">
+            <CardContent className="p-6 text-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-orange-100 flex items-center justify-center">
+                <Mail className="h-8 w-8 text-orange-500" />
+              </div>
+              <h3 className="text-xl font-bold text-navy mb-2">Email Verification Required</h3>
+              <p className="text-muted-foreground mb-6">Please verify your email address before placing an order. This helps us confirm your identity and send order updates.</p>
+              <div className="flex gap-3 justify-center">
+                <Button variant="outline" onClick={() => setShowVerificationModal(false)}>Cancel</Button>
+                <Button className="bg-gold hover:bg-gold-dark text-navy-dark" onClick={() => navigate('/verify-account')}>Verify Email</Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 };
