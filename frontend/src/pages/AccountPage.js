@@ -839,7 +839,7 @@ export const OrderDetailPage = () => {
 
 // Main Account Page Component
 const AccountPage = () => {
-  const { user, logout } = useApp();
+  const { user, logout, refreshUser } = useApp();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('profile');
 
