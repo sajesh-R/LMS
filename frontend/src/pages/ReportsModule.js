@@ -379,8 +379,7 @@ const ReportsModule = () => {
             </CardContent>
           </Card>
         </div>
-      </div>
-    </div>
+    </AdminLayout>
   );
 };
 
