@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
+import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, FolderTree, Settings,
   Receipt, ClipboardList, UserCog, ChevronLeft, ChevronRight, LogOut,
@@ -8,9 +9,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 
-// Sidebar menu configuration
 const menuConfig = [
   {
     section: 'Main',
@@ -43,20 +42,42 @@ const menuConfig = [
   }
 ];
 
+function getInitial(user) {
+  if (user && user.name && user.name.length > 0) {
+    return user.name.charAt(0);
+  }
+  return 'A';
+}
+
+function getName(user) {
+  if (user && user.name) {
+    return user.name;
+  }
+  return 'Admin';
+}
+
+function getEmail(user) {
+  if (user && user.email) {
+    return user.email;
+  }
+  return '';
+}
+
 function MenuItem({ item, isActive, collapsed, onNavigate }) {
   const Icon = item.icon;
-  const activeClass = isActive 
-    ? 'bg-gold/20 text-gold border-l-4 border-gold -ml-0.5 pl-3' 
-    : 'text-gray-300 hover:text-white hover:bg-white/10';
   
   return (
     <Link
       to={item.path}
       onClick={onNavigate}
-      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${activeClass} ${collapsed ? 'justify-center px-2' : ''}`}
+      className={cn(
+        'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200',
+        isActive ? 'bg-gold/20 text-gold border-l-4 border-gold -ml-0.5 pl-3' : 'text-gray-300 hover:text-white hover:bg-white/10',
+        collapsed && 'justify-center px-2'
+      )}
       title={collapsed ? item.label : undefined}
     >
-      <Icon className={`h-5 w-5 flex-shrink-0 ${isActive ? 'text-gold' : ''}`} />
+      <Icon className={cn('h-5 w-5 flex-shrink-0', isActive && 'text-gold')} />
       {!collapsed && <span className="flex-1 font-medium">{item.label}</span>}
     </Link>
   );
@@ -105,16 +126,19 @@ function AdminLayout({ children, title, subtitle }) {
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
-  const sidebarWidth = sidebarCollapsed ? 'w-20' : 'w-64';
-  const mainMargin = sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64';
-
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Desktop Sidebar */}
-      <aside className={`hidden lg:block fixed left-0 top-0 bottom-0 bg-navy z-40 transition-all duration-300 shadow-xl ${sidebarWidth}`}>
+      <aside className={cn(
+        'hidden lg:block fixed left-0 top-0 bottom-0 bg-navy z-40 transition-all duration-300 shadow-xl',
+        sidebarCollapsed ? 'w-20' : 'w-64'
+      )}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className={`flex items-center gap-3 px-4 py-5 border-b border-navy-light/20 ${sidebarCollapsed ? 'justify-center px-2' : ''}`}>
+          <div className={cn(
+            'flex items-center gap-3 px-4 py-5 border-b border-navy-light/20',
+            sidebarCollapsed && 'justify-center px-2'
+          )}>
             <div className="w-10 h-10 bg-gold rounded-lg flex items-center justify-center">
               <Building className="h-6 w-6 text-navy-dark" />
             </div>
@@ -140,17 +164,18 @@ function AdminLayout({ children, title, subtitle }) {
           </nav>
 
           {/* User Section */}
-          <div className={`border-t border-navy-light/20 p-4 ${sidebarCollapsed ? 'px-2' : ''}`}>
+          <div className={cn(
+            'border-t border-navy-light/20 p-4',
+            sidebarCollapsed && 'px-2'
+          )}>
             {!sidebarCollapsed ? (
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gold/20 rounded-full flex items-center justify-center">
-                  <span className="text-gold font-semibold">
-                    {user && user.name ? user.name.charAt(0) : 'A'}
-                  </span>
+                  <span className="text-gold font-semibold">{getInitial(user)}</span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">{user && user.name ? user.name : 'Admin'}</p>
-                  <p className="text-xs text-gray-400 truncate">{user ? user.email : ''}</p>
+                  <p className="text-sm font-medium text-white truncate">{getName(user)}</p>
+                  <p className="text-xs text-gray-400 truncate">{getEmail(user)}</p>
                 </div>
                 <Button
                   variant="ghost"
@@ -194,7 +219,10 @@ function AdminLayout({ children, title, subtitle }) {
       )}
 
       {/* Mobile Sidebar */}
-      <aside className={`lg:hidden fixed left-0 top-0 bottom-0 w-64 bg-navy z-50 transform transition-transform duration-300 shadow-xl ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={cn(
+        'lg:hidden fixed left-0 top-0 bottom-0 w-64 bg-navy z-50 transform transition-transform duration-300 shadow-xl',
+        mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+      )}>
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between px-4 py-5 border-b border-navy-light/20">
             <div className="flex items-center gap-3">
@@ -226,11 +254,11 @@ function AdminLayout({ children, title, subtitle }) {
           <div className="border-t border-navy-light/20 p-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-gold/20 rounded-full flex items-center justify-center">
-                <span className="text-gold font-semibold">{user && user.name ? user.name.charAt(0) : 'A'}</span>
+                <span className="text-gold font-semibold">{getInitial(user)}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-white truncate">{user && user.name ? user.name : 'Admin'}</p>
-                <p className="text-xs text-gray-400 truncate">{user ? user.email : ''}</p>
+                <p className="text-sm font-medium text-white truncate">{getName(user)}</p>
+                <p className="text-xs text-gray-400 truncate">{getEmail(user)}</p>
               </div>
               <Button
                 variant="ghost"
@@ -246,7 +274,10 @@ function AdminLayout({ children, title, subtitle }) {
       </aside>
 
       {/* Main Content */}
-      <main className={`flex-1 transition-all duration-300 ${mainMargin}`}>
+      <main className={cn(
+        'flex-1 transition-all duration-300',
+        sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'
+      )}>
         {/* Top Header */}
         <header className="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 lg:px-6 py-3">
           <div className="flex items-center justify-between gap-4">
