@@ -949,6 +949,10 @@ const AccountPage = () => {
               <ProfileSection user={user} />
             )}
             
+            {activeTab === 'addresses' && (
+              <AddressSection user={user} onUpdate={refreshUser} />
+            )}
+            
             {activeTab === 'orders' && (
               <div>
                 <div className="flex items-center justify-between mb-6">
