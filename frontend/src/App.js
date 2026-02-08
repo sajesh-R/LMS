@@ -894,6 +894,7 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/verify-account" element={<VerifyAccountPage />} />
+            <Route path="/auth/callback" element={<AuthCallbackPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/order/:id" element={<OrderDetailPage />} />
