@@ -790,6 +790,54 @@ const ContactPage = () => {
   );
 };
 
+// Auth Callback Page (handles Google OAuth redirect)
+const AuthCallbackPage = () => {
+  const { setUser, API } = useApp();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    const token = searchParams.get('token');
+    const error = searchParams.get('error');
+    
+    if (error) {
+      toast.error('Authentication failed. Please try again.');
+      navigate('/login');
+      return;
+    }
+    
+    if (token) {
+      // Store token and fetch user data
+      localStorage.setItem('token', token);
+      
+      // Fetch user data with the token
+      axios.get(`${API}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      }).then(res => {
+        setUser(res.data);
+        toast.success('Welcome! You are now logged in.');
+        navigate('/account');
+      }).catch(e => {
+        console.error('Failed to fetch user', e);
+        toast.error('Failed to complete login');
+        navigate('/login');
+      });
+    } else {
+      navigate('/login');
+    }
+  }, [searchParams, navigate, setUser, API]);
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="text-center">
+        <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-gold" />
+        <h2 className="text-xl font-semibold text-navy">Completing login...</h2>
+        <p className="text-muted-foreground">Please wait while we verify your account.</p>
+      </div>
+    </div>
+  );
+};
+
 // Admin Page
 const AdminPage = () => {
   const { user, API, getAuthHeaders } = useApp();
