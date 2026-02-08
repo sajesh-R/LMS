@@ -596,6 +596,66 @@ export const AdminSettings = () => {
             <div className="space-y-2"><Label>Address</Label><Textarea value={settings.company_address || ''} onChange={(e) => setSettings({ ...settings, company_address: e.target.value })} /></div>
           </CardContent>
         </Card>
+
+        {/* Firebase Email Configuration */}
+        <Card className={`lg:col-span-2 ${settings.firebase_enabled ? 'border-2 border-blue-500' : ''}`}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <svg className="h-5 w-5 text-orange-500" viewBox="0 0 24 24" fill="currentColor"><path d="M3.89 15.672L6.255.461A.542.542 0 017.27.288l2.543 4.771zm16.794 3.692l-2.25-14a.54.54 0 00-.919-.295L3.316 19.365l7.856 4.427a1.621 1.621 0 001.588 0zM14.3 7.147l-1.82-3.482a.542.542 0 00-.96 0L3.53 17.984z"/></svg>
+              Firebase Email Configuration
+              <Badge className={settings.firebase_enabled ? 'bg-blue-500' : 'bg-gray-400'}>
+                {settings.firebase_enabled ? 'ENABLED' : 'DISABLED'}
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div>
+                <Label className="text-base font-medium">Use Firebase for Email OTP</Label>
+                <p className="text-sm text-muted-foreground">When enabled, OTP verification emails will be sent via Firebase instead of SendGrid</p>
+              </div>
+              <Switch 
+                checked={settings.firebase_enabled} 
+                onCheckedChange={(v) => setSettings({ ...settings, firebase_enabled: v })}
+              />
+            </div>
+            
+            {settings.firebase_enabled && (
+              <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t">
+                <div className="space-y-2">
+                  <Label>Firebase API Key</Label>
+                  <Input 
+                    type="password"
+                    placeholder="AIzaSy..."
+                    value={settings.firebase_api_key || ''} 
+                    onChange={(e) => setSettings({ ...settings, firebase_api_key: e.target.value })} 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Firebase Project ID</Label>
+                  <Input 
+                    placeholder="your-project-id"
+                    value={settings.firebase_project_id || ''} 
+                    onChange={(e) => setSettings({ ...settings, firebase_project_id: e.target.value })} 
+                  />
+                </div>
+                <div className="sm:col-span-2 space-y-2">
+                  <Label>Firebase Auth Domain</Label>
+                  <Input 
+                    placeholder="your-project.firebaseapp.com"
+                    value={settings.firebase_auth_domain || ''} 
+                    onChange={(e) => setSettings({ ...settings, firebase_auth_domain: e.target.value })} 
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-xs text-muted-foreground">
+                    Get these values from your Firebase Console → Project Settings → General
+                  </p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <div className="mt-6 flex justify-end"><Button onClick={handleSave} disabled={saving} className="bg-gold text-navy-dark font-bold px-8">{saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}Save Settings</Button></div>
