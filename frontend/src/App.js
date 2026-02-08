@@ -688,6 +688,7 @@ function App() {
             <Route path="/enquiry-confirmation/:id" element={<EnquiryConfirmationPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/verify-account" element={<VerifyAccountPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/order/:id" element={<OrderDetailPage />} />
