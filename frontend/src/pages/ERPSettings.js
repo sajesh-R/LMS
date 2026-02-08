@@ -531,7 +531,7 @@ const ERPSettings = () => {
           </Button>
         </div>
       </div>
-    </div>
+    </AdminLayout>
   );
 };
 
