@@ -221,6 +221,88 @@ async def require_admin(credentials: HTTPAuthorizationCredentials = Depends(secu
         raise HTTPException(status_code=403, detail="Admin access required")
     return user
 
+# ==================== OTP HELPER FUNCTIONS ====================
+
+def generate_otp(length: int = 6) -> str:
+    """Generate a random numeric OTP"""
+    return ''.join(random.choices(string.digits, k=length))
+
+async def send_otp_email(email: str, otp: str, user_name: str = "User"):
+    """Send OTP verification email using SendGrid or Firebase"""
+    settings = await get_settings()
+    
+    # Check if Firebase is enabled and configured
+    firebase_enabled = settings.get("firebase_enabled", False)
+    firebase_api_key = settings.get("firebase_api_key", "")
+    
+    if firebase_enabled and firebase_api_key:
+        # Use Firebase for sending email (via Firebase REST API)
+        try:
+            import requests
+            # Firebase doesn't directly send custom emails, so we'll use a workaround
+            # In production, you'd use Firebase Functions or a custom SMTP setup
+            # For now, we'll fall back to SendGrid if Firebase email isn't fully configured
+            logger.info("Firebase email sending - falling back to SendGrid for OTP")
+        except Exception as e:
+            logger.error(f"Firebase email error: {e}")
+    
+    # Default: Use SendGrid
+    if not SENDGRID_API_KEY:
+        logger.warning("SendGrid API key not configured, skipping OTP email")
+        return False
+    
+    try:
+        company_name = settings.get("company_name", "Grand Palace General Trading")
+        html_content = f"""
+        <html>
+        <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #1e3a5f 0%, #2a4a70 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+                <h1 style="color: #d4af37; margin: 0; font-size: 28px;">{company_name}</h1>
+                <p style="color: #ffffff; margin: 10px 0 0;">Email Verification</p>
+            </div>
+            <div style="background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; border-top: none;">
+                <h2 style="color: #1e3a5f; margin-top: 0;">Hello {user_name},</h2>
+                <p style="color: #555; line-height: 1.6;">Thank you for registering with us. Please use the following OTP to verify your email address:</p>
+                
+                <div style="background: linear-gradient(135deg, #d4af37 0%, #f0d78c 100%); padding: 20px; text-align: center; border-radius: 10px; margin: 30px 0;">
+                    <span style="font-size: 36px; font-weight: bold; color: #1e3a5f; letter-spacing: 8px;">{otp}</span>
+                </div>
+                
+                <p style="color: #888; font-size: 14px; text-align: center;">This OTP is valid for <strong>5 minutes</strong>.</p>
+                
+                <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin-top: 20px;">
+                    <p style="color: #856404; margin: 0; font-size: 13px;">
+                        <strong>Security Tip:</strong> Never share this OTP with anyone. Our team will never ask for your OTP.
+                    </p>
+                </div>
+            </div>
+            <div style="background: #1e3a5f; padding: 20px; text-align: center; border-radius: 0 0 10px 10px;">
+                <p style="color: #ffffff; margin: 0; font-size: 12px;">If you didn't request this verification, please ignore this email.</p>
+                <p style="color: #d4af37; margin: 10px 0 0; font-size: 12px;">{company_name} - Your Trusted Partner</p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        message = Mail(
+            from_email=SENDER_EMAIL,
+            to_emails=email,
+            subject=f"Email Verification OTP - {company_name}",
+            html_content=html_content
+        )
+        sg = SendGridAPIClient(SENDGRID_API_KEY)
+        sg.send(message)
+        logger.info(f"OTP email sent to {email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send OTP email: {e}")
+        return False
+
+OTP_EXPIRY_MINUTES = 5
+OTP_MAX_ATTEMPTS = 3
+OTP_RESEND_COOLDOWN_SECONDS = 30
+OTP_LOCK_MINUTES = 15
+
 async def get_settings():
     settings = await db.settings.find_one({"id": "global"}, {"_id": 0})
     if not settings:
