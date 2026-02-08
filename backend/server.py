@@ -1785,7 +1785,10 @@ async def seed_data():
         "name": "Admin User",
         "phone": "+971 4 456 7890",
         "role": "admin",
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "email_verified": True,  # Admin is pre-verified
+        "phone_verified": True,
+        "is_active": True
     }
     await db.users.insert_one(admin_doc)
     
