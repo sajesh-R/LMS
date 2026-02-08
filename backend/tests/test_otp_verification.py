@@ -8,7 +8,7 @@ import os
 import time
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://shop2enquiry.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://address-google-flow.preview.emergentagent.com').rstrip('/')
 
 class TestOTPVerificationSystem:
     """Test OTP verification endpoints and flows"""

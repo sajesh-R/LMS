@@ -1,140 +1,164 @@
-<analysis>**original_problem_statement**: The user initially requested the implementation of a mega menu, a color scheme update, and changes to the navigation bar based on reference websites.
+<analysis>**original_problem_statement**: The user's most recent requests are to add an address management section to the user account page and to implement Google social login.
 
-Subsequently, the user provided a comprehensive list of requirements to transform the platform into a high-conversion e-commerce site tailored for the UAE market. This included:
-1.  **Product Page Enhancement**: A complete overhaul of the product page with a professional, infographic-style layout, including detailed sections for media, SEO meta, pricing, highlights, descriptions, technical specs, FAQs, warranty, and delivery information.
-2.  **Admin Content Management**: The content for the newly designed product page sections must be fully editable from the admin panel.
-3.  **UI/UX Improvements**:
-    *   On product cards, action icons (like wishlist) should remain visible on hover.
-    *   The admin panel must have a proper Sign Out option.
-4.  **Enquiry Flow (Core Requirement)**:
-    *   **Phase 1 (Completed)**: If both Cash on Delivery (COD) and online payments are disabled in the admin settings, the product page should display a “Send Product Enquiry” button instead of Add to Cart.
-    *   **Phase 2 (In Progress)**: The user clarified that even with payments disabled, the entire cart functionality should remain active. A customer should be able to add products to their cart, proceed to checkout, fill in their address and contact details, and then submit the entire cart as a single enquiry. This enquiry should be sent to the admin's email and be visible in the admin panel.
+This follows the successful implementation of several prior features:
+1.  A comprehensive email OTP verification system for user registration, including an admin panel for management and an optional Firebase integration.
+2.  A full responsive design audit and optimization for all pages across mobile, tablet, and desktop screens.
+3.  A user account dashboard where users can manage their profile and view order history with invoices.
+4.  Fixes for a checkout error and a header icon visibility bug.
+5.  Implementation of a cart-to-enquiry flow for lead generation.
+6.  Initial setup of a high-conversion e-commerce site with a mega menu and custom styling.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a full-stack e-commerce platform using React for the frontend and Flask for the backend. Key features implemented include a mega menu, individual category dropdowns, and an updated color scheme. The product page has been significantly enhanced with an infographic-style layout, and its content is now fully manageable from the admin panel. The admin panel includes a sign-out function, and product card hover icons are persistently visible. The Send Product Enquiry button appears on the product detail page when payments are disabled, as per Phase 1 of the enquiry flow requirement.
+The application is a full-stack e-commerce platform using a React frontend and a FastAPI/MongoDB backend.
+
+Completed features include:
+*   A cart-to-enquiry system.
+*   A comprehensive user account dashboard ().
+*   A full email OTP verification flow for new user sign-ups, with checkout blocked for unverified users.
+*   An admin panel with controls for managing user verification status (manual verify, resend OTP, disable user).
+*   Admin settings to optionally configure Firebase for sending OTP emails.
+*   A fully responsive design optimized for all major screen sizes.
+*   The UI for Address Management in the user account page and Google Login buttons on the auth pages have been created. The backend endpoints have been stubbed out but are not fully tested or functional.
 
 **Last working item**:
-*   **Last item agent was working**: Implementing the full cart-to-enquiry flow. The goal is to allow users to use the shopping cart and checkout form to submit a bulk enquiry when payment options are disabled, instead of making a purchase. The agent created a backend endpoint () and began modifying the frontend checkout page () to handle this new logic.
+*   **Last item agent was working**: Implementing Address Management in the user account page and adding Google Social Login. The agent created the necessary frontend UI components and backend API endpoints for both features. It ran into an issue with a library for Google Auth and pivoted to a standard OAuth2 implementation, but has not completed the end-to-end testing for either feature.
 *   **Status**: IN PROGRESS
 *   **Agent Testing Done**: N
 *   **Which testing method agent to use?**: both
 *   **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
-*   **Issue 1**: Complete the cart-to-enquiry functionality (P0)
+*   **Issue 1**: Complete and test the Address Management feature (P0).
+*   **Issue 2**: Complete and test the Google Login integration (P0).
 
 **Issues Detail**:
-*   **Issue 1**:
-    *   **Attempted fixes**: The agent created a new backend endpoint  and started editing . The work is incomplete as the frontend logic to gather cart/user data and call the endpoint from the checkout form's submit action has not been finished.
+*   **Issue 1**: **Address Management in Account Page**
+    *   **Attempted fixes**: Frontend UI has been added to  to include an Addresses tab with a form to add/edit addresses. A backend endpoint () was created in  to handle saving the data.
     *   **Next debug checklist**:
-        1.  In , modify the  function.
-        2.  Add a conditional check for .
-        3.  If true, prevent the default order submission. Instead, gather all cart items (products, quantities), user address, and contact information.
-        4.  Send this consolidated data via a  request to the  endpoint.
-        5.  Handle the response by showing a success message or redirecting the user to an enquiry confirmation page.
-        6.  Verify the backend () correctly processes the data from this endpoint, saves the enquiry, and triggers an email notification to the admin.
-    *   **Why fix this issue and what will be achieved with the fix?**: This is a critical business requirement to capture detailed sales leads when direct online purchasing is turned off.
+        1.  Functionally test the Add New Address feature on the account page. Verify the form data is correctly sent to the backend.
+        2.  Verify the backend saves the address to the user's document in MongoDB.
+        3.  Implement and test the ability to edit and delete existing addresses.
+        4.  Ensure addresses are displayed correctly in the user's account.
+    *   **Why fix this issue and what will be achieved with the fix?**: This is a core e-commerce feature allowing users to manage their shipping details for a smoother checkout experience.
     *   **Status**: IN PROGRESS
     *   **Is recurring issue?**: N
     *   **Should Test frontend/backend/both after fix?**: both
     *   **Blocked on other issue**: None
 
+*   **Issue 2**: **Google Social Login**
+    *   **Attempted fixes**: Continue with Google buttons were added to the Login and Register pages (). Backend routes (, ) were created in  using the  library for a standard OAuth2 flow. Placeholders for Google credentials were added to .
+    *   **Next debug checklist**:
+        1.  **IMPORTANT**: The implementation requires  and . The next agent must ask the user for these credentials and update them in .
+        2.  Test the full end-to-end flow: clicking the Google button, redirecting to the Google consent screen, authenticating, and being redirected back to the app's callback URL ().
+        3.  Verify the backend callback endpoint successfully exchanges the authorization code for user info, creates/logs in the user, and returns a valid JWT token.
+        4.  Verify the frontend correctly handles the token and redirects the user to their account page.
+    *   **Why fix this issue and what will be achieved with the fix?**: This provides a frictionless way for users to sign up and log in, which can improve conversion rates.
+    *   **Status**: BLOCKED (Requires Google API credentials from the user).
+    *   **Is recurring issue?**: N
+    *   **Should Test frontend/backend/both after fix?**: both
+    *   **Blocked on other issue**: None
+
 **In progress Task List**:
-*   **Task 1**: Complete the cart-to-enquiry feature (P0)
+*   **Task 1**: Complete Address Management in User Account page (P0)
+*   **Task 2**: Complete Google Login integration (P0)
 
 **Task Detail**:
 *   **Task 1**:
-    *   **Where to resume**: . The agent must implement the form submission logic for the enquiry flow.
-    *   **What will be achieved with this?**: The application will support a complete lead generation funnel, allowing users to submit their entire shopping cart as a detailed enquiry.
+    *   **Where to resume**:  and . The primary task is to conduct end-to-end functional testing and debug any issues found in the add/edit/delete address flow.
+    *   **What will be achieved with this?**: Users will be able to save, edit, and delete multiple shipping addresses from their account dashboard.
     *   **Status**: IN PROGRESS
     *   **Should Test frontend/backend/both after fix?**: both
     *   **Blocked on something**: None
+*   **Task 2**:
+    *   **Where to resume**:  to get credentials from the user, then test the entire OAuth flow starting from the UI in  (Login/Register pages) and the backend logic in .
+    *   **What will be achieved with this?**: A fully functional Login with Google feature.
+    *   **Status**: IN PROGRESS
+    *   **Should Test frontend/backend/both after fix?**: both
+    *   **Blocked on something**: Requires Google Client ID and Secret from the user.
 
 **Upcoming and Future Tasks**
-There are no other upcoming or future tasks mentioned by the user. The immediate priority is to complete the in-progress cart-to-enquiry feature.
+*   **Refactoring**: The  file has grown very large and contains the component definitions for many pages (Login, Register, Checkout, Admin, etc.). Propose a refactoring task to extract these components into their own files under  to improve code organization and maintainability.
 
 **Completed work in this session**
-*   **Mega Menu & Submenus**: Implemented a full-featured mega menu for All Categories and individual dropdown submenus for main navigation links ().
-*   **UI/UX Enhancements**:
-    *   Updated the site's color scheme to slate blue ().
-    *   Modified the main navigation bar to replace Plumbing with Hardware ().
-    *   Ensured action icons on product cards are always visible on hover ().
-    *   Added a Sign Out button to the admin panel ().
-*   **High-Conversion Product Page**: Completely redesigned the product detail page with an infographic-style layout, trust badges, detailed sections, and an FAQ area ().
-*   **Admin Functionality**:
-    *   Made all new product page content sections editable from the admin product form (, ).
-    *   Implemented product image uploads from the admin panel (, ).
-    *   Enhanced the payment toggle settings and added an admin email notification field ().
-*   **Enquiry Flow (Phase 1)**: Implemented the Send Product Enquiry button on the product detail page, which appears when payments are disabled ().
+- **Email OTP Verification System**: A full sign-up verification flow was implemented, including backend logic, a frontend verification page, checkout restrictions, and admin management tools.
+- **Responsive Design Optimization**: The entire application was audited and optimized to be fully responsive on mobile, tablet, and desktop devices.
+- **User Account Dashboard**: A feature-rich dashboard was created at  for users to manage their profile, view orders, and download invoices.
+- **Cart-to-Enquiry Flow**: The checkout process was enhanced to function as a lead-capture form when payments are disabled.
+- **Bug Fixes**: Resolved a critical checkout page error and fixed a UI bug with header icon visibility on hover.
 
 **Earlier issues found/mentioned but not fixed**
-None were identified. The agent addressed issues as they arose during the session.
+None.
 
 **Known issue recurrence from previous fork**
-N/A
+None.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-*   **Frontend**: React, React Router, Tailwind CSS
-*   **Backend**: Flask (Python)
-*   **Database**: SQLite (via Flask-SQLAlchemy)
-*   **Architecture**: A monolithic application with a React frontend consuming a Flask API. Global state is managed with React's Context API.
+*   **Frontend**: React, React Router, Tailwind CSS, Shadcn/UI
+*   **Backend**: FastAPI (Python)
+*   **Database**: MongoDB
+*   **Authentication**: JWT-based custom auth, Google OAuth 2.0 (In Progress)
 
 **key DB schema**
-*   **Product**: 
-*   **Setting**:  (e.g., , , )
-*   **ProductEnquiry**: (To be finalized) Will likely contain 
+*   **User**: 
 
 **changes in tech stack**
-None.
+The backend uses FastAPI and MongoDB, which is a correction from a previous handoff summary that incorrectly listed Flask and SQLite.
 
 **All files of reference**
-*   : **Currently being modified** for the cart-to-enquiry flow.
-*   : The Flask backend file. Contains the new  endpoint that needs to be connected to the frontend.
-*   : Contains the redesigned, high-conversion product page.
-*   : Contains the enhanced admin form for editing all product content.
-*   : Contains the mega menu and navigation logic.
+*   : **Currently being modified** for Address Management.
+*   : **Currently being modified** for Google Login UI and new routes. Needs refactoring.
+*   : **Currently being modified** for Address and Google Login backend logic.
+*   : Updated to include  and placeholder Google credentials.
 
 **Areas that need refactoring**:
-*   : This component has grown very large with the addition of numerous editable fields. It should be broken down into smaller sub-components (e.g., for SEO, specs, FAQs) to improve maintainability.
-*   : Similarly, this page could be split into smaller components for each display section (e.g., , ).
+*   : This file is a monolith containing the definitions for , , , , , and others. These should be moved to their own files in the  directory to improve modularity and maintainability.
 
 **key api endpoints**
-*   : (New) Endpoint to receive the full cart and user details as an enquiry.
-*   : (New) Endpoint for uploading product images from the admin panel.
-*   : Updates global settings like payment toggles.
-*   : Fetches data for a single product.
+*   : (New) Add/update user addresses.
+*   : (New) Initiates Google OAuth flow.
+*   : (New) Handles the callback from Google after authentication.
+*   : (New) Verifies a user's email OTP.
+*   : (New) Resends an email OTP.
+*   : (New) Admin action to manually verify a user's email.
 
 **Critical Info for New Agent**
-*   The top priority is to complete the **cart-to-enquiry feature**. The user wants the checkout process to function as a lead capture form when online payments are disabled.
-*   You must resume work in . The task is to wire up the form's Submit Enquiry button to the  backend endpoint, sending the entire cart's contents along with the user's address and contact details.
-*   To test this flow: log in as admin ( / ), navigate to , disable COD Payments and Online Payments, then as a regular user, add items to the cart and proceed to checkout.
+*   **IMMEDIATE PRIORITY**: Your first two tasks are to complete the **Address Management** and **Google Login** features.
+*   **GOOGLE OAUTH CREDENTIALS**: The Google Login feature is blocked. You **must ask the user** for their  and  and add them to the  file before you can test the flow.
+*   **REFACTORING **: After completing the current features, you should propose refactoring the large  file by moving page components into their respective files within the  directory. This is a crucial step for long-term project health.
+*   **TECH STACK**: Be aware that the backend is **FastAPI** and the database is **MongoDB**.
 
 **documents and test reports created in this job**
 *   
+*   
+*   
+*   
+*   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  : User provided a detailed clarification for the cart-to-enquiry flow. **This is the current high-priority task.** (Status: IN PROGRESS)
-2.  : User asked for admin credentials. (Status: COMPLETED)
-3.  : User asked for instructions to access the admin panel. (Status: COMPLETED)
-4.  : User requested a batch of new features, including editable content, UI fixes, admin sign-out, and the enquiry button. (Status: COMPLETED)
-5.  : User prompt to continue work. (Status: COMPLETED)
-6.  : User requested a navigation bar update. (Status: COMPLETED)
-7.  : User requested individual category dropdown menus. (Status: COMPLETED)
-8.  : User provided feedback to fix the mega menu's hover functionality. (Status: COMPLETED)
-9.  : User requested a color scheme change. (Status: COMPLETED)
-10. : User's initial request for the mega menu. (Status: COMPLETED)
+1.   (Status: IN PROGRESS)
+2.   (Status: COMPLETED)
+3.   (Status: COMPLETED)
+4.   (Status: COMPLETED)
+5.   (Status: COMPLETED)
+6.   (Status: COMPLETED)
+7.   (Status: COMPLETED)
+8.   (Status: COMPLETED)
+9.   (Status: COMPLETED)
+10.  (Status: COMPLETED)
 
 **Project Health Check:**
-*   **Broken**: The checkout functionality is partially broken. It does not yet support the submit enquiry flow when payments are disabled, which is the current development task.
+*   **Broken**: Address Management and Google Login are partially implemented and non-functional.
 *   **Mocked**: None.
 
 **3rd Party Integrations**
-None.
+*   **Emergent-managed Google Auth**: In progress. Requires User API Key (, ).
+*   **Firebase (for email OTP)**: Integrated as an optional, admin-configurable service. Requires User API Key if enabled.
+*   **Emergent SendGrid (for email OTP)**: Used by default for sending emails. Uses Emergent LLM Key.
 
 **Testing status**
 *   **Testing agent used after significant changes**: YES
@@ -143,8 +167,8 @@ None.
 *   **Known regressions**: None
 
 **Credentials to test flow:**
-*   **Admin Email**: 
-*   **Admin Password**: 
+*   **Admin**:  / 
+*   **Customer**:  /  (New users can also be registered).
 
 **What agent forgot to execute**
-The agent correctly understood the final user requirement for the cart-to-enquiry flow but did not complete its implementation. The work was left halfway through modifying the  component, without connecting the frontend form submission to the backend endpoint.</analysis>
+The agent correctly identified the need for Google credentials but proceeded with implementation using placeholders instead of first prompting the user for the required keys. The next agent must acquire these keys to complete the task. Functional end-to-end testing for the last set of features (Address Management, Google Login) was not performed.</analysis>

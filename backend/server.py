@@ -50,7 +50,7 @@ SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'noreply@gpgt.ae')
 ADMIN_EMAIL = 'ajith@lenokinfotech'
 
 # Frontend URL for redirects
-FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://shop2enquiry.preview.emergentagent.com')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://address-google-flow.preview.emergentagent.com')
 
 # Google OAuth Configuration (using Emergent's Google OAuth)
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
