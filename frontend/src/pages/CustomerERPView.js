@@ -19,6 +19,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+const formatNumber = (num) => {
+  return Number(num || 0).toLocaleString();
+};
+
+const formatCurrency = (num) => {
+  return `AED ${Number(num || 0).toLocaleString()}`;
+};
+
+const formatFixed = (num) => {
+  return Number(num || 0).toFixed(2);
+};
+
 function CustomerERPView() {
   const { user, getAuthHeaders } = useApp();
   const navigate = useNavigate();
@@ -66,10 +78,11 @@ function CustomerERPView() {
     fetchCustomerDetail(customer.id);
   };
 
-  const filteredCustomers = customers.filter(c => 
-    (c.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-    (c.email?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-  );
+  const filteredCustomers = customers.filter(c => {
+    const nameMatch = (c.name || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const emailMatch = (c.email || '').toLowerCase().includes(searchTerm.toLowerCase());
+    return nameMatch || emailMatch;
+  });
 
   const totalCustomers = customers.length;
   const totalPurchaseValue = customers.reduce((sum, c) => sum + (c.total_purchase_value || 0), 0);
@@ -108,13 +121,13 @@ function CustomerERPView() {
           </Card>
           <Card>
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-gold">AED {totalPurchaseValue.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-gold">{formatCurrency(totalPurchaseValue)}</p>
               <p className="text-sm text-muted-foreground">Total Sales</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-red-600">AED {totalOutstanding.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-red-600">{formatCurrency(totalOutstanding)}</p>
               <p className="text-sm text-muted-foreground">Outstanding</p>
             </CardContent>
           </Card>
@@ -194,45 +207,38 @@ function CustomerERPView() {
                       <div>
                         <p className="font-medium">{customer.name}</p>
                         <p className="text-xs text-muted-foreground">{customer.email}</p>
-                        {customer.phone && <p className="text-xs text-muted-foreground">{customer.phone}</p>}
                       </div>
                     </TableCell>
                     <TableCell className="text-center">{customer.total_orders}</TableCell>
                     <TableCell className="text-right font-semibold text-gold">
-                      AED {(customer.total_purchase_value || 0).toLocaleString()}
+                      {formatCurrency(customer.total_purchase_value)}
                     </TableCell>
                     <TableCell className="text-right text-green-600">
-                      AED {(customer.total_paid_amount || 0).toLocaleString()}
+                      {formatCurrency(customer.total_paid_amount)}
                     </TableCell>
                     <TableCell className="text-right">
                       {customer.outstanding_balance > 0 ? (
-                        <span className="text-red-600 font-semibold">AED {(customer.outstanding_balance || 0).toLocaleString()}</span>
+                        <span className="text-red-600 font-semibold">{formatCurrency(customer.outstanding_balance)}</span>
                       ) : (
                         <span className="text-green-600">-</span>
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1">
-                        {customer.email_verified ? (
-                          <Badge className="bg-green-100 text-green-800" title="Email Verified">
-                            <Mail className="h-3 w-3" />
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-gray-100 text-gray-500" title="Email Not Verified">
-                            <Mail className="h-3 w-3" />
-                          </Badge>
-                        )}
-                      </div>
+                      {customer.email_verified ? (
+                        <Badge className="bg-green-100 text-green-800">
+                          <Mail className="h-3 w-3" />
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-gray-100 text-gray-500">
+                          <Mail className="h-3 w-3" />
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {customer.last_order_date ? new Date(customer.last_order_date).toLocaleDateString() : 'Never'}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleViewCustomer(customer)}
-                      >
+                      <Button size="sm" variant="ghost" onClick={() => handleViewCustomer(customer)}>
                         <Eye className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -270,9 +276,7 @@ function CustomerERPView() {
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Mail className="h-4 w-4" />
                       {customerDetail.email}
-                      {customerDetail.email_verified && (
-                        <CheckCircle className="h-4 w-4 text-green-500" />
-                      )}
+                      {customerDetail.email_verified && <CheckCircle className="h-4 w-4 text-green-500" />}
                     </div>
                     {customerDetail.phone && (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -295,20 +299,20 @@ function CustomerERPView() {
                     </Card>
                     <Card className="bg-gold/10">
                       <CardContent className="p-3 text-center">
-                        <p className="text-xl font-bold text-gold">AED {(customerDetail.total_purchase_value || 0).toLocaleString()}</p>
+                        <p className="text-xl font-bold text-gold">{formatCurrency(customerDetail.total_purchase_value)}</p>
                         <p className="text-xs text-muted-foreground">Total Spent</p>
                       </CardContent>
                     </Card>
                     <Card className="bg-green-50">
                       <CardContent className="p-3 text-center">
-                        <p className="text-xl font-bold text-green-600">AED {(customerDetail.total_paid_amount || 0).toLocaleString()}</p>
+                        <p className="text-xl font-bold text-green-600">{formatCurrency(customerDetail.total_paid_amount)}</p>
                         <p className="text-xs text-muted-foreground">Total Paid</p>
                       </CardContent>
                     </Card>
                     <Card className={customerDetail.outstanding_balance > 0 ? "bg-red-50" : "bg-green-50"}>
                       <CardContent className="p-3 text-center">
                         <p className={`text-xl font-bold ${customerDetail.outstanding_balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                          AED {(customerDetail.outstanding_balance || 0).toLocaleString()}
+                          {formatCurrency(customerDetail.outstanding_balance)}
                         </p>
                         <p className="text-xs text-muted-foreground">Outstanding</p>
                       </CardContent>
@@ -325,77 +329,11 @@ function CustomerERPView() {
                   </TabsList>
                   
                   <TabsContent value="orders" className="mt-4">
-                    {customerDetail.orders && customerDetail.orders.length > 0 ? (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Order #</TableHead>
-                            <TableHead>Date</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>Payment</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {customerDetail.orders.map((order) => (
-                            <TableRow key={order.id}>
-                              <TableCell className="font-medium">{order.order_number}</TableCell>
-                              <TableCell>{new Date(order.created_at).toLocaleDateString()}</TableCell>
-                              <TableCell className="text-right font-semibold">AED {(order.total || 0).toFixed(2)}</TableCell>
-                              <TableCell>
-                                <Badge variant="outline">{order.status}</Badge>
-                              </TableCell>
-                              <TableCell>
-                                <Badge className={
-                                  order.payment_status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'
-                                }>
-                                  {order.payment_status}
-                                </Badge>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    ) : (
-                      <p className="text-center py-8 text-muted-foreground">No orders yet</p>
-                    )}
+                    <CustomerOrders orders={customerDetail.orders} />
                   </TabsContent>
                   
                   <TabsContent value="invoices" className="mt-4">
-                    {customerDetail.invoices && customerDetail.invoices.length > 0 ? (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Invoice #</TableHead>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Due Date</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                            <TableHead>Status</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {customerDetail.invoices.map((invoice) => (
-                            <TableRow key={invoice.id}>
-                              <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-                              <TableCell>{invoice.invoice_date ? invoice.invoice_date.slice(0, 10) : ''}</TableCell>
-                              <TableCell>{invoice.due_date ? invoice.due_date.slice(0, 10) : ''}</TableCell>
-                              <TableCell className="text-right font-semibold">AED {(invoice.total_amount || 0).toFixed(2)}</TableCell>
-                              <TableCell>
-                                <Badge className={
-                                  invoice.payment_status === 'paid' ? 'bg-green-100 text-green-800' :
-                                  invoice.payment_status === 'overdue' ? 'bg-red-100 text-red-800' :
-                                  'bg-orange-100 text-orange-800'
-                                }>
-                                  {invoice.payment_status}
-                                </Badge>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    ) : (
-                      <p className="text-center py-8 text-muted-foreground">No invoices yet</p>
-                    )}
+                    <CustomerInvoices invoices={customerDetail.invoices} />
                   </TabsContent>
                 </Tabs>
               </div>
@@ -404,6 +342,82 @@ function CustomerERPView() {
         </Dialog>
       </div>
     </div>
+  );
+}
+
+function CustomerOrders({ orders }) {
+  if (!orders || orders.length === 0) {
+    return <p className="text-center py-8 text-muted-foreground">No orders yet</p>;
+  }
+  
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Order #</TableHead>
+          <TableHead>Date</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Payment</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {orders.map((order) => (
+          <TableRow key={order.id}>
+            <TableCell className="font-medium">{order.order_number}</TableCell>
+            <TableCell>{new Date(order.created_at).toLocaleDateString()}</TableCell>
+            <TableCell className="text-right font-semibold">AED {formatFixed(order.total)}</TableCell>
+            <TableCell>
+              <Badge variant="outline">{order.status}</Badge>
+            </TableCell>
+            <TableCell>
+              <Badge className={order.payment_status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}>
+                {order.payment_status}
+              </Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function CustomerInvoices({ invoices }) {
+  if (!invoices || invoices.length === 0) {
+    return <p className="text-center py-8 text-muted-foreground">No invoices yet</p>;
+  }
+  
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Invoice #</TableHead>
+          <TableHead>Date</TableHead>
+          <TableHead>Due Date</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {invoices.map((invoice) => (
+          <TableRow key={invoice.id}>
+            <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+            <TableCell>{invoice.invoice_date ? invoice.invoice_date.slice(0, 10) : ''}</TableCell>
+            <TableCell>{invoice.due_date ? invoice.due_date.slice(0, 10) : ''}</TableCell>
+            <TableCell className="text-right font-semibold">AED {formatFixed(invoice.total_amount)}</TableCell>
+            <TableCell>
+              <Badge className={
+                invoice.payment_status === 'paid' ? 'bg-green-100 text-green-800' :
+                invoice.payment_status === 'overdue' ? 'bg-red-100 text-red-800' :
+                'bg-orange-100 text-orange-800'
+              }>
+                {invoice.payment_status}
+              </Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
