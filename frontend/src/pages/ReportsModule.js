@@ -305,59 +305,45 @@ const ReportsModule = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-4">
-            <Link to="/admin" className="text-muted-foreground hover:text-gold">
-              <ChevronLeft className="h-5 w-5" />
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-navy">Reports</h1>
-              <p className="text-muted-foreground">Generate and export business reports</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-4 gap-6">
-          {/* Report Type Selection */}
-          <Card className="lg:col-span-1">
-            <CardHeader>
-              <CardTitle className="text-lg">Report Type</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {reportTypes.map(report => {
-                const Icon = report.icon;
-                return (
-                  <button
-                    key={report.id}
-                    onClick={() => setReportType(report.id)}
-                    className={`w-full text-left p-3 rounded-lg transition-all ${
-                      reportType === report.id
-                        ? 'bg-gold/10 border-2 border-gold'
-                        : 'bg-gray-50 border-2 border-transparent hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Icon className={`h-5 w-5 ${reportType === report.id ? 'text-gold' : 'text-muted-foreground'}`} />
-                      <div>
-                        <p className="font-medium text-sm">{report.label}</p>
-                        <p className="text-xs text-muted-foreground">{report.description}</p>
-                      </div>
+    <AdminLayout title="Reports" subtitle="Generate and export business reports">
+      <div className="grid lg:grid-cols-4 gap-6">
+        {/* Report Type Selection */}
+        <Card className="lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="text-lg">Report Type</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {reportTypes.map(report => {
+              const Icon = report.icon;
+              return (
+                <button
+                  key={report.id}
+                  onClick={() => setReportType(report.id)}
+                  className={`w-full text-left p-3 rounded-lg transition-all ${
+                    reportType === report.id
+                      ? 'bg-gold/10 border-2 border-gold'
+                      : 'bg-gray-50 border-2 border-transparent hover:bg-gray-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className={`h-5 w-5 ${reportType === report.id ? 'text-gold' : 'text-muted-foreground'}`} />
+                    <div>
+                      <p className="font-medium text-sm">{report.label}</p>
+                      <p className="text-xs text-muted-foreground">{report.description}</p>
                     </div>
-                  </button>
-                );
-              })}
-            </CardContent>
-          </Card>
+                  </div>
+                </button>
+              );
+            })}
+          </CardContent>
+        </Card>
 
-          {/* Report Content */}
-          <Card className="lg:col-span-3">
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5 text-gold" />
+        {/* Report Content */}
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-gold" />
                   {reportTypes.find(r => r.id === reportType)?.label}
                 </CardTitle>
                 <div className="flex flex-wrap items-center gap-2">
