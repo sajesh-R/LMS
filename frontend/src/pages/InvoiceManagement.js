@@ -482,7 +482,7 @@ const InvoiceManagement = () => {
           </DialogContent>
         </Dialog>
       </div>
-    </div>
+    </AdminLayout>
   );
 };
 
