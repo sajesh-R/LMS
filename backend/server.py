@@ -157,10 +157,23 @@ class SettingsUpdate(BaseModel):
     whatsapp_number: Optional[str] = None
     delivery_emirates: Optional[List[str]] = None
     admin_notification_email: Optional[str] = None
+    # Firebase Email Settings
+    firebase_enabled: Optional[bool] = None
+    firebase_api_key: Optional[str] = None
+    firebase_project_id: Optional[str] = None
+    firebase_auth_domain: Optional[str] = None
 
 class CheckoutRequest(BaseModel):
     order_id: str
     origin_url: str
+
+# ==================== OTP MODELS ====================
+
+class OTPVerifyRequest(BaseModel):
+    otp: str
+
+class ResendOTPRequest(BaseModel):
+    type: str = "email"  # email or phone (future)
 
 # ==================== HELPER FUNCTIONS ====================
 
