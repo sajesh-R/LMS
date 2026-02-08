@@ -1767,6 +1767,17 @@ async def admin_toggle_user_status(user_id: str, admin: dict = Depends(require_a
     
     return {"message": f"User {'enabled' if new_status else 'disabled'}", "is_active": new_status}
 
+@api_router.get("/admin/customers")
+async def get_admin_customers(admin: dict = Depends(require_admin), page: int = 1, limit: int = 100):
+    """Admin: Get all customers with verification status"""
+    skip = (page - 1) * limit
+    total = await db.users.count_documents({"role": "customer"})
+    customers = await db.users.find(
+        {"role": "customer"}, 
+        {"_id": 0, "password": 0, "email_otp": 0, "phone_otp": 0}
+    ).skip(skip).limit(limit).to_list(limit)
+    return {"customers": customers, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+
 # ==================== SEED DATA ====================
 
 @api_router.post("/seed")
