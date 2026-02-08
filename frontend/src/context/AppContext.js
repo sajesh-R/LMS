@@ -147,7 +147,7 @@ export const AppProvider = ({ children }) => {
   return (
     <AppContext.Provider value={{
       user, setUser, cart, setCart, settings, categories, loading,
-      login, register, logout, addToCart, updateCartItem, removeFromCart,
+      login, register, logout, refreshUser, addToCart, updateCartItem, removeFromCart,
       fetchCart, getAuthHeaders, sessionId, API
     }}>
       {children}
