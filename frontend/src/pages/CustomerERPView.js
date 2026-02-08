@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
+import AdminLayout from '@/components/AdminLayout';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { 
-  Users, Search, Filter, ChevronLeft, Loader2, Eye, User, 
+  Users, Search, Filter, Loader2, Eye, User, 
   DollarSign, Calendar, CheckCircle, Mail, Phone 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
