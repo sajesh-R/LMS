@@ -28,6 +28,11 @@ import ProductDetailPage from "@/pages/ProductDetailPage";
 import AccountPage, { OrderDetailPage } from "@/pages/AccountPage";
 import VerifyAccountPage from "@/pages/VerifyAccountPage";
 import { AdminProducts, AdminOrders, AdminCategories, AdminSettings, AdminCustomers } from "@/pages/Admin";
+import ERPDashboard from "@/pages/ERPDashboard";
+import InvoiceManagement from "@/pages/InvoiceManagement";
+import ReportsModule from "@/pages/ReportsModule";
+import ERPSettings from "@/pages/ERPSettings";
+import CustomerERPView from "@/pages/CustomerERPView";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
