@@ -27,7 +27,7 @@ import ProductCard from "@/components/ProductCard";
 import ProductDetailPage from "@/pages/ProductDetailPage";
 import AccountPage, { OrderDetailPage } from "@/pages/AccountPage";
 import VerifyAccountPage from "@/pages/VerifyAccountPage";
-import { AdminProducts, AdminOrders, AdminCategories, AdminSettings } from "@/pages/Admin";
+import { AdminProducts, AdminOrders, AdminCategories, AdminSettings, AdminCustomers } from "@/pages/Admin";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
