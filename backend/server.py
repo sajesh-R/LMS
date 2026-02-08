@@ -621,15 +621,24 @@ async def login(credentials: UserLogin):
 
 # ==================== GOOGLE OAUTH ROUTES ====================
 
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
+
 @api_router.get("/auth/google/login")
 async def google_login(request: Request):
     """Initiate Google OAuth login"""
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Google OAuth not configured. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to environment.")
+    
     # Get the base URL from the request
     base_url = str(request.base_url).rstrip('/')
     redirect_uri = f"{base_url}/api/auth/google/callback"
     
-    # Get Google OAuth URL from EmergentAuth
-    auth_url = emergent_auth.get_google_auth_url(redirect_uri=redirect_uri)
+    # Build Google OAuth URL
+    scope = "openid email profile"
+    auth_url = f"{GOOGLE_AUTH_URL}?client_id={GOOGLE_CLIENT_ID}&redirect_uri={redirect_uri}&response_type=code&scope={scope}&access_type=offline"
+    
     return {"auth_url": auth_url}
 
 @api_router.get("/auth/google/callback")
@@ -642,22 +651,49 @@ async def google_callback(request: Request, code: str = None, error: str = None)
     if not code:
         return RedirectResponse(url=f"{FRONTEND_URL}/login?error=no_code")
     
+    if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+        return RedirectResponse(url=f"{FRONTEND_URL}/login?error=google_not_configured")
+    
     try:
         # Get the base URL from the request
         base_url = str(request.base_url).rstrip('/')
         redirect_uri = f"{base_url}/api/auth/google/callback"
         
-        # Exchange code for user info
-        google_user = emergent_auth.verify_google_token(code=code, redirect_uri=redirect_uri)
+        # Exchange code for tokens
+        async with httpx.AsyncClient() as client:
+            token_response = await client.post(GOOGLE_TOKEN_URL, data={
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "code": code,
+                "grant_type": "authorization_code",
+                "redirect_uri": redirect_uri
+            })
+            
+            if token_response.status_code != 200:
+                logger.error(f"Token exchange failed: {token_response.text}")
+                return RedirectResponse(url=f"{FRONTEND_URL}/login?error=token_exchange_failed")
+            
+            tokens = token_response.json()
+            access_token = tokens.get("access_token")
+            
+            # Get user info
+            userinfo_response = await client.get(GOOGLE_USERINFO_URL, headers={
+                "Authorization": f"Bearer {access_token}"
+            })
+            
+            if userinfo_response.status_code != 200:
+                logger.error(f"Userinfo fetch failed: {userinfo_response.text}")
+                return RedirectResponse(url=f"{FRONTEND_URL}/login?error=userinfo_failed")
+            
+            google_user = userinfo_response.json()
         
-        if not google_user or not google_user.get("email"):
-            logger.error("Failed to get user info from Google")
-            return RedirectResponse(url=f"{FRONTEND_URL}/login?error=google_user_fetch_failed")
-        
-        email = google_user["email"]
-        name = google_user.get("name", email.split("@")[0])
+        email = google_user.get("email")
+        name = google_user.get("name", email.split("@")[0] if email else "User")
         picture = google_user.get("picture", "")
-        google_id = google_user.get("sub", "")
+        google_id = google_user.get("id", "")
+        
+        if not email:
+            return RedirectResponse(url=f"{FRONTEND_URL}/login?error=no_email")
         
         # Check if user exists
         existing_user = await db.users.find_one({"email": email})
@@ -670,13 +706,12 @@ async def google_callback(request: Request, code: str = None, error: str = None)
                     {"$set": {
                         "google_id": google_id,
                         "profile_picture": picture,
-                        "email_verified": True,  # Google emails are pre-verified
+                        "email_verified": True,
                         "auth_provider": "google"
                     }}
                 )
             
             token = create_token(existing_user["id"], existing_user.get("role", "customer"))
-            # Redirect to frontend with token
             return RedirectResponse(url=f"{FRONTEND_URL}/auth/callback?token={token}")
         
         # Create new user
@@ -684,13 +719,13 @@ async def google_callback(request: Request, code: str = None, error: str = None)
         user_doc = {
             "id": user_id,
             "email": email,
-            "password": None,  # No password for Google users
+            "password": None,
             "name": name,
             "phone": "",
             "role": "customer",
             "addresses": [],
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "email_verified": True,  # Google emails are verified
+            "email_verified": True,
             "phone_verified": False,
             "google_id": google_id,
             "profile_picture": picture,
@@ -700,7 +735,6 @@ async def google_callback(request: Request, code: str = None, error: str = None)
         await db.users.insert_one(user_doc)
         
         token = create_token(user_id)
-        # Redirect to frontend with token
         return RedirectResponse(url=f"{FRONTEND_URL}/auth/callback?token={token}")
         
     except Exception as e:
