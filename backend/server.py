@@ -15,6 +15,8 @@ import jwt
 from bson import ObjectId
 import base64
 from io import BytesIO
+import random
+import string
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
