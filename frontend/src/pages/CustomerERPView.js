@@ -1,14 +1,15 @@
-import React from 'react';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Users, Search, Filter, ChevronLeft, Loader2, Eye, User } from 'lucide-react';
-import { DollarSign, Calendar, CheckCircle, Mail, Phone } from 'lucide-react';
+import { 
+  Users, Search, Filter, ChevronLeft, Loader2, Eye, User, 
+  DollarSign, Calendar, CheckCircle, Mail, Phone 
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -18,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const CustomerERPView = () => {
+function CustomerERPView() {
   const { user, getAuthHeaders } = useApp();
   const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
@@ -42,7 +43,7 @@ const CustomerERPView = () => {
     try {
       const params = filterType !== 'all' ? `?filter_type=${filterType}` : '';
       const res = await axios.get(`${API}/erp/customers${params}`, { headers: getAuthHeaders() });
-      setCustomers(res.data.customers);
+      setCustomers(res.data.customers || []);
     } catch (e) {
       toast.error('Failed to load customers');
     }
@@ -66,17 +67,14 @@ const CustomerERPView = () => {
   };
 
   const filteredCustomers = customers.filter(c => 
-    c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    (c.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+    (c.email?.toLowerCase() || '').includes(searchTerm.toLowerCase())
   );
 
-  // Calculate totals
-  const totals = {
-    totalCustomers: customers.length,
-    totalPurchaseValue: customers.reduce((sum, c) => sum + (c.total_purchase_value || 0), 0),
-    totalOutstanding: customers.reduce((sum, c) => sum + (c.outstanding_balance || 0), 0),
-    highValueCustomers: customers.filter(c => (c.total_purchase_value || 0) >= 5000).length
-  };
+  const totalCustomers = customers.length;
+  const totalPurchaseValue = customers.reduce((sum, c) => sum + (c.total_purchase_value || 0), 0);
+  const totalOutstanding = customers.reduce((sum, c) => sum + (c.outstanding_balance || 0), 0);
+  const highValueCustomers = customers.filter(c => (c.total_purchase_value || 0) >= 5000).length;
 
   if (loading) {
     return (
@@ -89,7 +87,6 @@ const CustomerERPView = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="container mx-auto px-4 py-6">
-        {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
             <Link to="/admin" className="text-muted-foreground hover:text-gold">
@@ -102,35 +99,33 @@ const CustomerERPView = () => {
           </div>
         </div>
 
-        {/* Summary Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <Card>
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-blue-600">{totals.totalCustomers}</p>
+              <p className="text-2xl font-bold text-blue-600">{totalCustomers}</p>
               <p className="text-sm text-muted-foreground">Total Customers</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-gold">AED {totals.totalPurchaseValue.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-gold">AED {totalPurchaseValue.toLocaleString()}</p>
               <p className="text-sm text-muted-foreground">Total Sales</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-red-600">AED {totals.totalOutstanding.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-red-600">AED {totalOutstanding.toLocaleString()}</p>
               <p className="text-sm text-muted-foreground">Outstanding</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-green-600">{totals.highValueCustomers}</p>
+              <p className="text-2xl font-bold text-green-600">{highValueCustomers}</p>
               <p className="text-sm text-muted-foreground">High Value (5K+)</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Filters */}
         <Card className="mb-6">
           <CardContent className="p-4">
             <div className="flex flex-wrap gap-4 items-center">
@@ -148,27 +143,35 @@ const CustomerERPView = () => {
                 <span className="text-sm font-medium">Filter:</span>
               </div>
               <div className="flex gap-2">
-                {[
-                  { id: 'all', label: 'All' },
-                  { id: 'high_value', label: 'High Value' },
-                  { id: 'pending_payments', label: 'Pending Payments' }
-                ].map(filter => (
-                  <Button
-                    key={filter.id}
-                    variant={filterType === filter.id ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setFilterType(filter.id)}
-                    className={filterType === filter.id ? 'bg-gold text-navy-dark' : ''}
-                  >
-                    {filter.label}
-                  </Button>
-                ))}
+                <Button
+                  variant={filterType === 'all' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setFilterType('all')}
+                  className={filterType === 'all' ? 'bg-gold text-navy-dark' : ''}
+                >
+                  All
+                </Button>
+                <Button
+                  variant={filterType === 'high_value' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setFilterType('high_value')}
+                  className={filterType === 'high_value' ? 'bg-gold text-navy-dark' : ''}
+                >
+                  High Value
+                </Button>
+                <Button
+                  variant={filterType === 'pending_payments' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setFilterType('pending_payments')}
+                  className={filterType === 'pending_payments' ? 'bg-gold text-navy-dark' : ''}
+                >
+                  Pending Payments
+                </Button>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Customers Table */}
         <Card>
           <CardContent className="p-0">
             <Table>
@@ -196,14 +199,14 @@ const CustomerERPView = () => {
                     </TableCell>
                     <TableCell className="text-center">{customer.total_orders}</TableCell>
                     <TableCell className="text-right font-semibold text-gold">
-                      AED {customer.total_purchase_value?.toLocaleString()}
+                      AED {(customer.total_purchase_value || 0).toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right text-green-600">
-                      AED {customer.total_paid_amount?.toLocaleString()}
+                      AED {(customer.total_paid_amount || 0).toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right">
                       {customer.outstanding_balance > 0 ? (
-                        <span className="text-red-600 font-semibold">AED {customer.outstanding_balance?.toLocaleString()}</span>
+                        <span className="text-red-600 font-semibold">AED {(customer.outstanding_balance || 0).toLocaleString()}</span>
                       ) : (
                         <span className="text-green-600">-</span>
                       )}
@@ -246,7 +249,6 @@ const CustomerERPView = () => {
           </CardContent>
         </Card>
 
-        {/* Customer Detail Dialog */}
         <Dialog open={!!selectedCustomer} onOpenChange={() => setSelectedCustomer(null)}>
           <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
@@ -262,7 +264,6 @@ const CustomerERPView = () => {
               </div>
             ) : customerDetail && (
               <div className="space-y-6 pt-4">
-                {/* Customer Info */}
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-3">
                     <h3 className="font-semibold text-lg">{customerDetail.name}</h3>
@@ -285,7 +286,6 @@ const CustomerERPView = () => {
                     </div>
                   </div>
                   
-                  {/* Financial Summary */}
                   <div className="grid grid-cols-2 gap-3">
                     <Card className="bg-blue-50">
                       <CardContent className="p-3 text-center">
@@ -295,20 +295,20 @@ const CustomerERPView = () => {
                     </Card>
                     <Card className="bg-gold/10">
                       <CardContent className="p-3 text-center">
-                        <p className="text-xl font-bold text-gold">AED {customerDetail.total_purchase_value?.toLocaleString()}</p>
+                        <p className="text-xl font-bold text-gold">AED {(customerDetail.total_purchase_value || 0).toLocaleString()}</p>
                         <p className="text-xs text-muted-foreground">Total Spent</p>
                       </CardContent>
                     </Card>
                     <Card className="bg-green-50">
                       <CardContent className="p-3 text-center">
-                        <p className="text-xl font-bold text-green-600">AED {customerDetail.total_paid_amount?.toLocaleString()}</p>
+                        <p className="text-xl font-bold text-green-600">AED {(customerDetail.total_paid_amount || 0).toLocaleString()}</p>
                         <p className="text-xs text-muted-foreground">Total Paid</p>
                       </CardContent>
                     </Card>
                     <Card className={customerDetail.outstanding_balance > 0 ? "bg-red-50" : "bg-green-50"}>
                       <CardContent className="p-3 text-center">
                         <p className={`text-xl font-bold ${customerDetail.outstanding_balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                          AED {customerDetail.outstanding_balance?.toLocaleString()}
+                          AED {(customerDetail.outstanding_balance || 0).toLocaleString()}
                         </p>
                         <p className="text-xs text-muted-foreground">Outstanding</p>
                       </CardContent>
@@ -325,7 +325,7 @@ const CustomerERPView = () => {
                   </TabsList>
                   
                   <TabsContent value="orders" className="mt-4">
-                    {customerDetail.orders?.length > 0 ? (
+                    {customerDetail.orders && customerDetail.orders.length > 0 ? (
                       <Table>
                         <TableHeader>
                           <TableRow>
@@ -341,7 +341,7 @@ const CustomerERPView = () => {
                             <TableRow key={order.id}>
                               <TableCell className="font-medium">{order.order_number}</TableCell>
                               <TableCell>{new Date(order.created_at).toLocaleDateString()}</TableCell>
-                              <TableCell className="text-right font-semibold">AED {order.total?.toFixed(2)}</TableCell>
+                              <TableCell className="text-right font-semibold">AED {(order.total || 0).toFixed(2)}</TableCell>
                               <TableCell>
                                 <Badge variant="outline">{order.status}</Badge>
                               </TableCell>
@@ -362,7 +362,7 @@ const CustomerERPView = () => {
                   </TabsContent>
                   
                   <TabsContent value="invoices" className="mt-4">
-                    {customerDetail.invoices?.length > 0 ? (
+                    {customerDetail.invoices && customerDetail.invoices.length > 0 ? (
                       <Table>
                         <TableHeader>
                           <TableRow>
@@ -377,9 +377,9 @@ const CustomerERPView = () => {
                           {customerDetail.invoices.map((invoice) => (
                             <TableRow key={invoice.id}>
                               <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-                              <TableCell>{invoice.invoice_date?.slice(0, 10)}</TableCell>
-                              <TableCell>{invoice.due_date?.slice(0, 10)}</TableCell>
-                              <TableCell className="text-right font-semibold">AED {invoice.total_amount?.toFixed(2)}</TableCell>
+                              <TableCell>{invoice.invoice_date ? invoice.invoice_date.slice(0, 10) : ''}</TableCell>
+                              <TableCell>{invoice.due_date ? invoice.due_date.slice(0, 10) : ''}</TableCell>
+                              <TableCell className="text-right font-semibold">AED {(invoice.total_amount || 0).toFixed(2)}</TableCell>
                               <TableCell>
                                 <Badge className={
                                   invoice.payment_status === 'paid' ? 'bg-green-100 text-green-800' :
@@ -405,6 +405,6 @@ const CustomerERPView = () => {
       </div>
     </div>
   );
-};
+}
 
 export default CustomerERPView;
