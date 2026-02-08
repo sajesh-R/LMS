@@ -52,8 +52,9 @@ ADMIN_EMAIL = 'ajith@lenokinfotech'
 # Frontend URL for redirects
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://shop2enquiry.preview.emergentagent.com')
 
-# Initialize Emergent Auth for Google OAuth
-emergent_auth = EmergentAuth()
+# Google OAuth Configuration (using Emergent's Google OAuth)
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
 
 app = FastAPI(title="GPGT E-Commerce API")
 api_router = APIRouter(prefix="/api")
