@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
+import AdminLayout from '@/components/AdminLayout';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
-  Settings, Building, Receipt, CreditCard, Upload, Save, ChevronLeft,
-  Loader2, Plus, Trash2, GripVertical, Eye, EyeOff, DollarSign, FileText
+  Settings, Building, Receipt, CreditCard, Upload, Save,
+  Loader2, Plus, Trash2, GripVertical, Eye, EyeOff, DollarSign
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
