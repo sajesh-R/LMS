@@ -1,115 +1,143 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaStar, FaHome } from "react-icons/fa";
+import { FaStar, FaHome, FaChevronLeft } from "react-icons/fa";
+import { CLASSES_DATA } from "../../data/constants"; 
 import "./SubjectListPage.scss";
-
-const subjectsData = [
-  {
-    id: "earth-and-its-neighbours",
-    title: "Earth and Its Neighbours",
-    subject: "science",
-    missionsActive: 7,
-    icon: "👩‍🔬",
-  },
-  {
-    id: "sky-stars-constellations",
-    title: "The Sky, Stars and Constellations",
-    subject: "science",
-    missionsActive: 5,
-    icon: "🌌",
-  },
-    {
-    id: "numbers-and-operations",
-    title: "Numbers and Operations",
-    subject: "science",
-    missionsActive: 5,
-    icon: "🌌",
-  },
-  // Add more subjects here
-];
 
 const SubjectListPage = () => {
   const navigate = useNavigate();
+  
+  // Default to 4th Standard from your data
+  const [selectedStandard, setSelectedStandard] = useState(CLASSES_DATA[3]); 
+  const [activeSubject, setActiveSubject] = useState(null);
+  const [activeChapter, setActiveChapter] = useState(null);
+  const [selectedLesson, setSelectedLesson] = useState(null);
+
+  // Helper to change standard and reset all sub-selections to fix hover flickering
+  const handleStandardChange = (std) => {
+    setSelectedStandard(std);
+    setActiveSubject(null);
+    setActiveChapter(null);
+    setSelectedLesson(null);
+  };
 
   return (
     <main className="subject-list-page" role="main">
       <header className="page-header">
-        <button
-          className="back-btn"
-          aria-label="Go back"
-          onClick={() => navigate(-1)}
-        >
-          ←
+        {/* Bubble Style Back Button */}
+        <button className="back-btn" onClick={() => navigate(-1)} aria-label="Go back">
+          <FaChevronLeft />
         </button>
+
         <div className="page-title-container">
-          <FaStar className="page-icon" />
+          <FaStar className="page-icon" aria-hidden="true" />
           <h1 className="page-title">FunLearn Jr.</h1>
-          <p className="page-subtitle">Class 4 ICSE</p>
+          <p className="page-subtitle">{selectedStandard.className} ICSE</p>
         </div>
-        <button
-          className="home-btn"
-          aria-label="Go to home"
-          onClick={() => navigate("/")}
-        >
+
+        {/* Bubble Style Home Button */}
+        <button className="home-btn" onClick={() => navigate("/")} aria-label="Go home">
           <FaHome />
         </button>
       </header>
 
-      <nav className="breadcrumb">
-        <button onClick={() => navigate("/grade-setup")} className="breadcrumb-btn">
-          Grade Setup
-        </button>
-        <button onClick={() => navigate("/subjects")} className="breadcrumb-btn">
-          Subjects
-        </button>
+      {/* Standard Selection Bubble Buttons (1st to 5th) */}
+      <nav className="standard-selector">
+        {CLASSES_DATA.map((std) => (
+          <button 
+            key={std.id}
+            className={`std-btn ${selectedStandard.id === std.id ? 'active' : ''}`}
+            onClick={() => handleStandardChange(std)}
+          >
+            {std.className}
+          </button>
+        ))}
       </nav>
 
-      <section className="mission-board">
-        <h2 className="mission-board-title">
-          Mission Board: Earth and Its Neighbours
-          <span className="missions-active-badge">7 Missions Active</span>
-        </h2>
-      </section>
+      {/* Main Selection Area - Centered on page with glassy containers */}
+      <div className="selection-container">
+        
+        {/* 1. Subject List (English, Science, Maths, Social) */}
+        <section className="selection-column">
+          <h3>Subjects</h3>
+          <ul className="subject-list">
+            {selectedStandard.subjects.map((sub) => (
+              <li 
+                key={sub.id} 
+                className={`subject-item ${activeSubject?.id === sub.id ? 'active' : ''}`}
+                onMouseEnter={() => { 
+                  setActiveSubject(sub); 
+                  setActiveChapter(null); 
+                  setSelectedLesson(null); 
+                }}
+              >
+                {sub.name}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <ul className="subject-list" role="list" aria-label="List of science subjects">
-        {subjectsData.map((subject, index) => (
-          <li
-            key={subject.id}
-            className="subject-list-item"
-            tabIndex={0}
-            role="button"
-            aria-pressed="false"
-            onClick={() => navigate(`/subject/${subject.subject}/${subject.id}`)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                navigate(`/subject/${subject.subject}/${subject.id}`);
-              }
-            }}
-          >
-            <div className="subject-number">{index + 1}</div>
-            <div className="subject-icon" aria-hidden="true">{subject.icon}</div>
-            <div className="subject-info">
-              <h3 className="subject-title">{subject.title}</h3>
-              <p className="subject-subtitle">Mission Lesson</p>
-            </div>
-          </li>
-        ))}
-      </ul>
+        {/* 2. Chapter List (Filtered by hovered Subject) */}
+        <section className="selection-column">
+          <h3>Chapters</h3>
+          <ul className="chapter-list">
+            {activeSubject ? (
+              activeSubject.chapters.map((ch) => (
+                <li 
+                  key={ch.id}
+                  className={`chapter-item ${activeChapter?.id === ch.id ? 'active' : ''}`}
+                  onMouseEnter={() => { 
+                    setActiveChapter(ch); 
+                    setSelectedLesson(null); 
+                  }}
+                >
+                  {ch.title}
+                </li>
+              ))
+            ) : (
+              <p className="empty-msg">Hover over a subject to see chapters!</p>
+            )}
+          </ul>
+        </section>
+
+        {/* 3. Lesson List & Chapter Intro */}
+        <section className="selection-column intro-section">
+          {activeChapter ? (
+            <>
+              <div className="chapter-info">
+                <h4>{activeChapter.title}</h4>
+                <p><strong>Introduction:</strong> {activeChapter.introduction}</p>
+                <p><strong>Topics:</strong> <i>{activeChapter.topics}</i></p>
+              </div>
+
+              <h3>Lessons</h3>
+              <ul className="lesson-list">
+                {activeChapter.lessons.map((lesson, idx) => (
+                  <li 
+                    key={idx}
+                    className={`lesson-item ${selectedLesson === lesson ? 'selected' : ''}`}
+                    onClick={() => setSelectedLesson(lesson)}
+                  >
+                    {lesson}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="empty-msg">Hover over a chapter to see lessons!</p>
+          )}
+        </section>
+      </div>
 
       <footer className="page-footer">
-        <nav className="footer-nav">
-          <button className="footer-btn active">Missions</button>
-          <button className="footer-btn">Prizes</button>
-          <button className="footer-btn">Stats</button>
-          <button className="footer-btn">Me</button>
-        </nav>
-        <p className="footer-note">
-          This app was developed by another user. It may be inaccurate or unsafe.{" "}
-          <a href="https://support.google.com/legal/troubleshooter/1114905" target="_blank" rel="noreferrer">
-            Report legal issue
-          </a>
-        </p>
+        {/* Next button redirects to lesson intro page */}
+        <button 
+          className="next-page-btn" 
+          disabled={!selectedLesson}
+          onClick={() => navigate(`/subject/${activeSubject.id}/${activeChapter.id}`)}
+        >
+          Next
+        </button>
       </footer>
     </main>
   );
